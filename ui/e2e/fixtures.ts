@@ -78,9 +78,9 @@ export async function mockApi(page: Page, { empty = false } = {}) {
       max_photos_per_person: 5,
       pipeline_id: 'retina-r50-arc-ir100-v1',
       modes: {
-        identify: { state, policy_id: 'fixture-identify' },
-        search: { state, policy_id: 'fixture-search' },
-        verify: { state, policy_id: 'fixture-verify' },
+        identify: { state, policy_kind: 'experimental', policy_id: 'fixture-identify' },
+        search: { state, policy_kind: 'experimental', policy_id: 'fixture-search' },
+        verify: { state, policy_kind: 'experimental', policy_id: 'fixture-verify' },
       },
     };
   }

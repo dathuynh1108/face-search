@@ -136,6 +136,9 @@ class Policies:
             return {"state": "uncalibrated", "policy_id": None}
         return {"state": "ready", "policy_id": policy.policy_id, "policy_kind": policy.kind.value}
 
+    def enabled(self, mode: Mode) -> bool:
+        return mode in self._policies
+
     def configured(self, mode: Mode) -> Policy:
         policy = self._policies.get(mode)
         if policy is None:

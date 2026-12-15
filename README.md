@@ -10,7 +10,9 @@ A local, supervised webcam pilot for an office gallery. Sign in, choose **Add ph
 | Identify · 1:N | Is this visitor in the gallery? | One suggested identity, an unknown result or a request to try again |
 | Verify · 1:1 | Does this person match the claimed account? | A decision against the selected profile alone |
 
-The [React UI](ui/README.md) previews video locally. Each attempt sends three JPEGs to the [FastAPI backend](backend/README.md), which runs both networks. **RetinaFace ResNet-50** detects the face and five landmarks. A similarity transform aligns a 112×112 crop. **iResNet-100 trained with ArcFace** produces a 512-dimensional vector. The backend normalizes the vector and performs exact cosine comparisons on MPS or CUDA. PostgreSQL with pgvector stores the enrolled crops and vectors.
+Choose **Identify → Start camera → Live identification** to see boxes and names on the video. **Find candidates** shows the same overlay and keeps the Search button for a ranked list. **Verify** previews face boxes only. **Single capture** keeps all frames local to the browser until an explicit request.
+
+The [React UI](ui/README.md) sends one JPEG at a time over a local WebSocket during live identification. Manual comparisons send three JPEGs together. The [FastAPI backend](backend/README.md) runs both networks. **RetinaFace ResNet-50** detects the face and five landmarks. A similarity transform aligns a 112×112 crop. **iResNet-100 trained with ArcFace** produces a 512-dimensional vector. The backend normalizes the vector and performs exact cosine comparisons on MPS or CUDA. PostgreSQL with pgvector stores the enrolled crops and vectors.
 
 An operator can delete any profile. Profiles expire after 30 days. The pilot discards query frames and does not record video. Protect the database volume and operator code. Use only data approved for the experiment.
 

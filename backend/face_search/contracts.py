@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .domain import Code
+from .domain import LIVE_FACE_LIMIT, Code
 
 
 class DTO(BaseModel):
@@ -118,3 +118,15 @@ class Unknown(DTO):
 class Retry(DTO):
     status: Literal["retry"]
     reason: Code
+
+
+class LiveFace(DTO):
+    track_id: int = Field(ge=1)
+    box: tuple[Unit, Unit, Unit, Unit]
+    status: Literal["checking", "match", "unknown", "quality", "empty", "unavailable", "detected"]
+    candidate: Candidate | None = None
+    reason: Code | None = None
+
+
+class LiveFrame(DTO):
+    faces: list[LiveFace] = Field(max_length=LIVE_FACE_LIMIT)

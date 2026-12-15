@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { VideoOff, IdCard, ScanFace, Search, ShieldCheck, Users, Video, X } from 'lucide-react';
-import { ApiError, explainCode, explainError, type Api, type Attempt, type Candidate, type Gallery, type Mode, type PersonSummary } from './api';
+import { ApiError, explainCode, explainError, type Api, type Attempt, type Gallery, type Mode, type PersonSummary } from './api';
+import { CandidateCard } from './candidate';
+import { captureJpeg, CaptureError, watchFrames } from './capture';
+import { LiveOverlay, LivePanel, useLiveCamera } from './live';
 import { Dialog, Message, PeopleList, Photo } from './shared';
 
 const options = [
@@ -18,78 +21,31 @@ function cameraError(error: unknown) {
   return 'The camera could not be started. Check the device and use localhost or HTTPS.';
 }
 
-class CaptureError extends Error {}
-
-async function captureFrames(video: HTMLVideoElement, signal: AbortSignal, progress: (count: number) => void) {
+async function captureFrames(video: HTMLVideoElement, frame: () => number, signal: AbortSignal, progress: (count: number) => void) {
   const frames: Blob[] = [];
   const started = performance.now();
-  let lastTime = -1;
+  let lastFrame = 0;
   const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d');
-  if (!context) throw new CaptureError('The browser could not capture camera frames.');
 
   for (let index = 0; index < 3; index += 1) {
     progress(index + 1);
     while (
       performance.now() - started < index * 250 ||
       video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
-      video.currentTime <= lastTime
+      frame() <= lastFrame
     ) {
       signal.throwIfAborted();
-      if (performance.now() - started >= 2000) throw new CaptureError('Could not capture three distinct frames. Try again.');
+      if (performance.now() - started >= 2000) throw new CaptureError('The camera stopped sending frames. Start the camera again.');
       await new Promise<void>(resolve => window.setTimeout(resolve, 16));
     }
     signal.throwIfAborted();
     if (performance.now() - started >= 2000 || !video.videoWidth || !video.videoHeight) {
       throw new CaptureError('The camera did not provide enough usable frames. Try again.');
     }
-    lastTime = video.currentTime;
-    const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
-    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    let frame: Blob | null = null;
-    for (const quality of [0.85, 0.7, 0.5]) {
-      frame = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
-      signal.throwIfAborted();
-      if (frame && frame.size <= 1024 * 1024) break;
-    }
-    if (!frame || frame.size > 1024 * 1024) throw new CaptureError('A camera frame was too large. Try another capture.');
-    frames.push(frame);
+    lastFrame = frame();
+    frames.push(await captureJpeg(video, canvas, signal));
   }
   return frames;
-}
-
-function CandidateCard({ candidate, api, open, missing }: {
-  candidate: Candidate; api: Api; open: () => void; missing: () => void;
-}) {
-  const onMissing = useRef(missing);
-  onMissing.current = missing;
-  useEffect(() => {
-    const controller = new AbortController();
-    let expiry = 0;
-    api.person(candidate.person_id, controller.signal).then(person => {
-      if (controller.signal.aborted) return;
-      const remaining = Date.parse(person.expires_at) - Date.now();
-      if (remaining <= 15_000) expiry = window.setTimeout(() => onMissing.current(), Math.max(0, remaining));
-    }).catch(error => {
-      if (!controller.signal.aborted && error instanceof ApiError && error.status === 404) onMissing.current();
-    });
-    return () => {
-      controller.abort();
-      window.clearTimeout(expiry);
-    };
-  }, [api, candidate.person_id]);
-
-  return (
-    <div className="candidate">
-      <Photo api={api} personId={candidate.person_id} photoId={candidate.photo_id} onMissing={missing}
-        alt={`Enrolled photo for ${candidate.display_name}`} />
-      <div className="person-summary"><strong>{candidate.display_name}</strong>
-        <span className="muted short-id">{candidate.person_id.slice(0, 8)}</span></div>
-      <button className="button secondary small" onClick={open}>View profile</button>
-    </div>
-  );
 }
 
 function Result({ result, progress, api, missing, openProfile, clear, onAdd }: {
@@ -143,6 +99,7 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
   const [target, setTarget] = useState(initialPerson);
   const [picker, setPicker] = useState(false);
   const [consenting, setConsenting] = useState(false);
+  const [continuous, setContinuous] = useState(true);
   const [consent, setConsent] = useState(false);
   const [camera, setCamera] = useState<'off' | 'starting' | 'live'>('off');
   const [progress, setProgress] = useState('');
@@ -151,6 +108,8 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
   const [cooldown, setCooldown] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
+  const frameNumber = useRef(0);
+  const stopWatching = useRef<(() => void) | null>(null);
   const operation = useRef<AbortController | null>(null);
   const session = useRef(0);
   const idleTimer = useRef(0);
@@ -170,6 +129,9 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
     operation.current = null;
     window.clearTimeout(idleTimer.current);
     window.clearTimeout(resultTimer.current);
+    stopWatching.current?.();
+    stopWatching.current = null;
+    frameNumber.current = 0;
     const tracks = stream.current?.getTracks();
     stream.current = null;
     tracks?.forEach(track => track.stop());
@@ -187,8 +149,18 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
   }, [clear, release]);
   useImperativeHandle(handle, () => ({ stop }), [stop]);
 
+  const automatic = mode === 'identify' && continuous;
+  const live = camera === 'live' && continuous;
+  const liveError = useCallback((message: string) => {
+    stop();
+    setError(message);
+  }, [stop]);
+  const frame = useLiveCamera(api, video, frameNumber, live, mode, revision, liveError);
+
   useEffect(() => {
     active.current = true;
+    // Fast Refresh preserves React state while effect cleanup detaches the camera.
+    if (!stream.current) stop();
     function visibility() { if (document.hidden) stop(); }
     document.addEventListener('visibilitychange', visibility);
     return () => {
@@ -213,6 +185,7 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
   function chooseMode(next: Mode) {
     if (next === mode) return;
     stop();
+    setContinuous(true);
     if (next !== 'verify') setTarget(null);
     setMode(next);
   }
@@ -241,10 +214,18 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
           setError('The camera disconnected. Reconnect it and start the camera again.');
         }, { once: true });
       }
+      const track = media.getVideoTracks()[0];
+      if (!track) throw new Error('No video track');
+      stopWatching.current = watchFrames(video.current, track, () => {
+        if (current !== session.current) return;
+        if (++frameNumber.current === 1) {
+          setCamera('live');
+          if (!continuous) resetIdle();
+        }
+      }, () => {
+        if (current === session.current) liveError('No camera frames received. Check the camera connection and start it again.');
+      });
       await video.current.play();
-      if (current !== session.current) return;
-      setCamera('live');
-      resetIdle();
     } catch (error) {
       if (!active.current || current !== session.current) return;
       stop();
@@ -253,18 +234,22 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
   }
 
   async function attempt() {
-    if (!video.current || camera !== 'live' || operation.current || cooldown ||
+    if (!video.current?.srcObject || !frameNumber.current || video.current.paused) {
+      liveError('The camera disconnected. Start it again.');
+      return;
+    }
+    if (camera !== 'live' || operation.current || cooldown ||
       gallery?.modes[mode].state !== 'ready' || (mode === 'verify' && !target)) return;
     clear();
     setError('');
-    resetIdle();
+    if (!continuous) resetIdle();
     const current = session.current;
     const controller = new AbortController();
     operation.current = controller;
     let timeout = 0;
     let timedOut = false;
     try {
-      const frames = await captureFrames(video.current, controller.signal, frame => setProgress(`Capturing frame ${frame} of 3`));
+      const frames = await captureFrames(video.current, () => frameNumber.current, controller.signal, frame => setProgress(`Capturing frame ${frame} of 3`));
       setProgress(mode === 'verify' ? 'Verifying…' : 'Searching…');
       timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, 5000);
       const response = await api.attempt(mode, target?.person_id ?? null, frames, controller.signal);
@@ -273,6 +258,10 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
       resultTimer.current = window.setTimeout(clear, 15_000);
     } catch (error) {
       if (current !== session.current || (controller.signal.aborted && !timedOut)) return;
+      if (error instanceof CaptureError) {
+        liveError(error.message);
+        return;
+      }
       if (error instanceof ApiError && error.status === 429 && error.retryAfter > 0) {
         setCooldown(true);
         window.clearTimeout(cooldownTimer.current);
@@ -283,7 +272,7 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
         refresh();
       }
       setError(timedOut ? 'The request timed out. Capture again when ready.' :
-        error instanceof CaptureError ? error.message : explainError(error));
+        explainError(error));
     } finally {
       window.clearTimeout(timeout);
       if (operation.current === controller) {
@@ -319,37 +308,49 @@ export function Camera({ api, gallery, revision, openProfile, onAdd, refresh, ha
       </div>}
       <div className="camera-grid">
         <section className="camera-area" aria-label="Webcam">
-          <div className={`viewport ${camera === 'live' ? 'is-live' : ''}`}>
+          <div className={`viewport is-${camera}`}>
             <video ref={video} className="preview" muted autoPlay playsInline aria-label="Local camera preview" />
-            <div className="viewfinder" aria-hidden="true"><i /><i /><i /><i /></div>
+            {live ? <LiveOverlay video={video} frame={frame} /> :
+              <div className="viewfinder" aria-hidden="true"><i /><i /><i /><i /></div>}
             {camera !== 'live' && <div className="camera-placeholder">
               <VideoOff size={74} strokeWidth={1.55} aria-hidden="true" />
               <h2>{camera === 'starting' ? 'Starting camera…' : 'Camera is off'}</h2>
               {camera === 'starting' ? <button className="button light" onClick={stop}>Stop camera</button> :
                 <button className="button light" onClick={() => { setConsenting(true); setConsent(false); }}><Video size={24} /> Start camera</button>}
             </div>}
-            {camera === 'live' && <span className="live-label"><i /> Live preview</span>}
+            {camera === 'live' && !live && <span className="live-label"><i /> Live preview</span>}
           </div>
           {camera === 'live' && <div className="camera-actions">
-            <button className="button primary" onClick={attempt} disabled={!!progress || cooldown || availability !== 'ready' || (mode === 'verify' && !target)}>
+            {!automatic && <button className="button primary" onClick={attempt} disabled={!!progress || cooldown || availability !== 'ready' || (mode === 'verify' && !target)}>
               <modeOption.icon size={20} /> {modeOption.action}
-            </button>
+            </button>}
             <button className="button secondary" onClick={stop}><VideoOff size={20} /> Stop camera</button>
-            <span className="muted">One person in frame</span>
+            {live && <span className="live-label"><i /> {mode === 'verify' ? 'Live detection' : 'Live identification'}</span>}
+            <span className="muted">{live && mode !== 'verify' ? 'Names appear after three consistent frames.' : 'One person in frame'}</span>
           </div>}
-          <p className="privacy-note"><ShieldCheck size={23} aria-hidden="true" /> Each attempt sends 3 frames. Video is not saved.</p>
+          <p className="privacy-note"><ShieldCheck size={23} aria-hidden="true" /> {continuous
+            ? 'Frames are processed locally while the camera is on. Video is not saved.'
+            : 'Each attempt sends 3 frames. Video is not saved.'}</p>
           {gallery?.modes[mode].policy_kind === 'experimental' &&
             <p className="experimental-note">Experimental thresholds. Review every result before acting.</p>}
           {error && <Message error>{error}</Message>}
           {disabledReason && <Message>{disabledReason} {availability === 'empty' && <button className="text-button" onClick={onAdd}>Add photos</button>}</Message>}
         </section>
-        <Result result={result} progress={progress} api={api} clear={clear} onAdd={onAdd} openProfile={openProfile}
-          missing={() => { clear(); setError('This result is no longer available.'); refresh(); }} />
+        {live && mode !== 'verify' && !result && !progress ? <LivePanel frame={frame} api={api} openProfile={openProfile} missing={refresh} /> :
+          <Result result={result} progress={progress} api={api} clear={clear} onAdd={onAdd} openProfile={openProfile}
+          missing={() => { clear(); setError('This result is no longer available.'); refresh(); }} />}
       </div>
       {consenting && <Dialog title="Start camera" close={() => setConsenting(false)}>
-        <p>The camera is used for {modeOption.label.toLowerCase()}. Each attempt sends three frames. Video is not saved.</p>
+        <div className="capture-choice" role="radiogroup" aria-label="Capture mode">
+          <label><input type="radio" name="capture" checked={continuous} onChange={() => { setContinuous(true); setConsent(false); }} /> {mode === 'verify' ? 'Live face boxes' : 'Live identification'}</label>
+          <label><input type="radio" name="capture" checked={!continuous} onChange={() => { setContinuous(false); setConsent(false); }} /> Single capture</label>
+        </div>
+        {continuous ? <p>{mode === 'verify'
+          ? 'The camera sends frames for face detection only. Select Verify to check the chosen profile.'
+          : 'The camera sends frames to the local server and labels faces until you stop it or leave this view.'} Video is not saved.</p>
+          : <p>The camera is used for {modeOption.label.toLowerCase()}. Each attempt sends three frames. Video is not saved.</p>}
         <label className="checkbox"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
-          I have permission to use the webcam for this attempt.</label>
+          {continuous && mode !== 'verify' ? 'I have permission from everyone in view to use live identification.' : 'I have permission to use the webcam for this attempt.'}</label>
         <div className="dialog-actions">
           <button className="button secondary" onClick={() => setConsenting(false)}>Cancel</button>
           <button className="button primary" disabled={!consent} onClick={startCamera}><Video size={18} /> Start camera</button>

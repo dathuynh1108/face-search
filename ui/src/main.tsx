@@ -116,6 +116,7 @@ function Operator({ token, initialGallery, signOut, expired }: {
     if (next === tab) return;
     camera.current?.stop();
     setVerifyTarget(null);
+    setNotice('');
     setTab(next);
   }
 

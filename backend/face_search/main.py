@@ -12,17 +12,26 @@ from typing import TYPE_CHECKING, Annotated
 from uuid import UUID, uuid4
 
 import psycopg
-from fastapi import APIRouter, FastAPI, Header, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    FastAPI,
+    Header,
+    Query,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import UUID4
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import contracts as dto
-from .domain import Code, Mode, Problem
-from .errors import problem_response
+from .domain import Code, Mode, Problem, Upload
+from .errors import ERRORS, problem_response
 from .settings import Settings
-from .uploads import Operation, submission
+from .uploads import MIB, Operation, Submission, submission
 
 if TYPE_CHECKING:
     from .service import Service
@@ -39,13 +48,17 @@ router = APIRouter(
 RequestKey = Annotated[UUID4, Header(alias="Idempotency-Key")]
 
 
-def authorize(request: Request, settings: Settings) -> None:
+def check_origin(request: Request | WebSocket, settings: Settings) -> None:
     host = request.headers.get("host", "").lower()
     if host.split(":")[0] not in {"127.0.0.1", "localhost"} and host not in {"[::1]", "[::1]:8100"}:
         raise Problem(Code.ORIGIN_DENIED)
     origins = request.headers.getlist("origin")
     if origins and (len(origins) != 1 or origins[0] not in settings.origins):
         raise Problem(Code.ORIGIN_DENIED)
+
+
+def authorize(request: Request, settings: Settings) -> None:
+    check_origin(request, settings)
     if request.url.path not in ("/health/live", "/health/ready"):
         values = request.headers.getlist("authorization")
         if len(values) != 1 or not hmac.compare_digest(
@@ -225,10 +238,95 @@ async def verify(request: Request) -> dto.Verified | dto.Retry:
     return await upload(request, Operation.VERIFY, mode=Mode.VERIFY)
 
 
+async def _receive(socket: WebSocket, field: str):
+    async with asyncio.timeout(5):
+        message = await socket.receive()
+    if message["type"] == "websocket.disconnect":
+        raise WebSocketDisconnect(message["code"])
+    if field not in message or message[field] is None:
+        raise Problem(Code.INVALID_INPUT)
+    return message[field]
+
+
+async def _authorize_stream(socket: WebSocket, settings: Settings) -> Mode:
+    # Auth travels in the first message. URLs and WebSocket protocols never contain it.
+    raw = await _receive(socket, "text")
+    if len(raw) > 2048:
+        raise Problem(Code.INVALID_INPUT)
+    try:
+        start = json.loads(raw)
+    except (ValueError, RecursionError) as exc:
+        raise Problem(Code.INVALID_INPUT) from exc
+    if not isinstance(start, dict) or set(start) != {"token", "consent_confirmed", "mode"}:
+        raise Problem(Code.INVALID_INPUT)
+    token = start["token"]
+    if (
+        not isinstance(token, str)
+        or not token.isascii()
+        or not hmac.compare_digest(token, settings.token)
+    ):
+        raise Problem(Code.UNAUTHORIZED)
+    if start["consent_confirmed"] is not True:
+        raise Problem(Code.CONFIRMATION_REQUIRED)
+    try:
+        return Mode(start["mode"])
+    except (ValueError, TypeError) as exc:
+        raise Problem(Code.INVALID_INPUT) from exc
+
+
+@router.websocket("/live")
+async def live_camera(socket: WebSocket) -> None:
+    from .live import LiveSession
+
+    service = socket.app.state.service
+    try:
+        check_origin(socket, service.settings)
+        if not socket.headers.get("origin") or socket.query_params:
+            raise Problem(Code.ORIGIN_DENIED)
+    except Problem:
+        await socket.close()
+        return
+    await socket.accept()
+    try:
+        mode = await _authorize_stream(socket, service.settings)
+        session = LiveSession(mode)
+        await socket.send_json({"ready": True})
+        while True:
+            frame = await _receive(socket, "bytes")
+            if len(frame) > MIB:
+                raise Problem(Code.PAYLOAD_TOO_LARGE)
+            async with service.capacity():
+                response = await service.submit(
+                    None,
+                    Submission([Upload(frame, "image/jpeg")]),
+                    key=None,
+                    target=None,
+                    mode=None,
+                    live=session,
+                )
+            del frame
+            await socket.send_json(dto.LiveFrame.model_validate(response).model_dump(mode="json"))
+    except WebSocketDisconnect:
+        return
+    except Problem as exc:
+        await socket.close(code=4000 + ERRORS[exc.code][0], reason=exc.code.value)
+    except TimeoutError:
+        await socket.close(code=4504, reason=Code.TIMEOUT.value)
+    except psycopg.Error:
+        await socket.close(code=4503, reason=Code.STORE_UNAVAILABLE.value)
+    except Exception as exc:
+        logger.error("Live camera failure=%s", type(exc).__name__)
+        await socket.close(code=4500, reason=Code.INTERNAL_ERROR.value)
+
+
 app = create_app()
 
 if __name__ == "__main__":
     spec = app.openapi()
+    # WebSocket payloads share generated DTOs with the HTTP client.
+    schema = dto.LiveFrame.model_json_schema(ref_template="#/components/schemas/{model}")
+    definitions = schema.pop("$defs", {})
+    spec["components"]["schemas"].update(definitions, LiveFrame=schema)
     spec["components"]["securitySchemes"] = {"OperatorToken": {"type": "http", "scheme": "bearer"}}
     for route, methods in spec["paths"].items():
         if route.startswith(API + "/"):

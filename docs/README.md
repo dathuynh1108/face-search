@@ -12,7 +12,7 @@ An operator clicks **Add photos**, enrolls A and searches using a fresh webcam c
 
 | Step | Selected method | Output and alternatives to evaluate |
 | --- | --- | --- |
-| 1. Capture | React, browser MediaDevices API, **Add photos** | Three webcam frames or 1–5 enrollment images. [Video sampling](research/video.md) |
+| 1. Capture | React, browser MediaDevices API, **Add photos** | [Live camera overlays](ui.md#live-camera-overlays), three-frame manual capture or 1–5 enrollment images. [Video sampling](research/video.md) |
 | 2. Face detection | RetinaFace ResNet-50, PyTorch FP32 at 640×640 | Boxes, scores and five landmarks. Compare [SCRFD KPS and YOLO face detectors](research/detection-alignment.md). |
 | 3. Face alignment | Five-point similarity transform, GPU affine grid and bilinear sampling | A 112×112 RGB crop. [Geometry and OpenCV reference](pipeline.md) |
 | 4. Quality | Size, pose, illumination and blur checks | Accept or prompt for a better photo. Compare [OFIQ, MR-FIQA and ViTNT-FIQA](research/quality.md). |
@@ -30,7 +30,7 @@ A real office or remote identity workflow also needs [capture integrity and pres
 flowchart TD
     subgraph ui["Web UI · React"]
         A["Add photos"] --> B["Inspect and confirm"]
-        C["Local webcam preview"] --> D["Capture three frames"]
+        C["Local webcam preview"] --> D["Live frames or a manual three-frame capture"]
     end
     subgraph backend["Backend · FastAPI and PyTorch on MPS or CUDA"]
         E["Request and consent checks"] --> F["RetinaFace R50"]

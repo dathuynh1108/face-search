@@ -71,7 +71,7 @@ On Apple Silicon, run the database and migration commands above, then start the 
   export FACE_POLICY="$PWD/.local/policies/policy.json"
   export FACE_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
   cd backend
-  uv run --locked uvicorn face_search.main:app --host 127.0.0.1 --port 8100 --workers 1 --no-access-log
+  uv run --locked uvicorn face_search.main:app --host 127.0.0.1 --port 8100 --workers 1 --no-access-log --ws-max-size 1048576 --ws-max-queue 1
 )
 ```
 

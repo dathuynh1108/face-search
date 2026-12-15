@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from face_search import calibration
 from face_search.main import create_app
@@ -16,6 +17,7 @@ from face_search.settings import Settings
 ORIGIN = "http://localhost:5173"
 SERVER = "http://127.0.0.1:8100"
 API = "/api/v1"
+SOCKET_API = "ws://127.0.0.1:8100" + API
 CONFIRM = {"consent_confirmed": "true"}
 ENROLL = {**CONFIRM, "same_person_confirmed": "true"}
 FIXTURES = Path(__file__).parent / "fixtures" / "synthetic"
@@ -34,6 +36,37 @@ def client(tmp_path, monkeypatch):
     with TestClient(create_app(service), base_url=SERVER) as client:
         client.headers["Authorization"] = f"Bearer {service.settings.token}"
         yield client
+
+
+@pytest.mark.parametrize(
+    "origin,path",
+    [(None, "/live"), ("https://example.invalid", "/live"), (ORIGIN, "/live?token=invalid")],
+)
+def test_live_requires_same_origin_and_rejects_query_tokens(client, origin, path):
+    headers = {"origin": origin} if origin else {}
+    with (
+        pytest.raises(WebSocketDisconnect) as exc,
+        client.websocket_connect(SOCKET_API + path, headers=headers),
+    ):
+        pytest.fail("unexpected handshake")
+    assert exc.value.code == 1000  # Rejected before the handshake was accepted.
+
+
+@pytest.mark.parametrize(
+    "token,consent,code", [("wrong", True, 4401), (None, False, 4422), (None, "true", 4422)]
+)
+def test_live_requires_token_and_consent_before_capture(client, token, consent, code):
+    with client.websocket_connect(SOCKET_API + "/live", headers={"origin": ORIGIN}) as live:
+        live.send_json(
+            {
+                "token": token or client.headers["authorization"][7:],
+                "consent_confirmed": consent,
+                "mode": "identify",
+            }
+        )
+        with pytest.raises(WebSocketDisconnect) as exc:
+            live.receive_json()
+        assert exc.value.code == code
 
 
 def test_operator_access_and_error_redaction(client):
@@ -172,6 +205,33 @@ def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch):
                 "status": expected,
                 "accepted_frames": 3,
             }
+        with client.websocket_connect(SOCKET_API + "/live", headers={"origin": ORIGIN}) as live:
+            live.send_json({"token": settings.token, "consent_confirmed": True, "mode": "identify"})
+            assert live.receive_json() == {"ready": True}
+            for i in (1, 2, 3):
+                live.send_bytes(jpeg(i)[1])
+                face = live.receive_json()["faces"][0]
+                assert face["status"] == ("match" if i == 3 else "checking")
+                if i == 3:
+                    assert face["candidate"]["person_id"] == person
+                else:
+                    assert face["candidate"] is None
+            live.send_bytes(jpeg(13)[1])
+            assert live.receive_json()["faces"][0]["candidate"] is None
+
+        with client.websocket_connect(SOCKET_API + "/live", headers={"origin": ORIGIN}) as live:
+            live.send_json({"token": settings.token, "consent_confirmed": True, "mode": "verify"})
+            assert live.receive_json() == {"ready": True}
+            with monkeypatch.context() as patch:
+
+                def deny_query(*args, **kwargs):
+                    pytest.fail("A verification preview read the gallery")
+
+                patch.setattr(client.app.state.service.store, "snapshot", deny_query)
+                live.send_bytes(jpeg(1)[1])
+                face = live.receive_json()["faces"][0]
+                assert face["status"] == "detected" and face["candidate"] is None
+
         added = client.post(
             profile + "/photos",
             files={"photos": jpeg(1)},
@@ -186,3 +246,9 @@ def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch):
         assert client.get(profile).status_code == 404
         assert enroll().json()["error"]["code"] == "RESULT_REMOVED"
         assert compare("search", 0) == {"status": "empty"}
+        with client.websocket_connect(SOCKET_API + "/live", headers={"origin": ORIGIN}) as live:
+            live.send_json({"token": settings.token, "consent_confirmed": True, "mode": "search"})
+            assert live.receive_json() == {"ready": True}
+            live.send_bytes(jpeg(1)[1])
+            face = live.receive_json()["faces"][0]
+            assert face["status"] == "empty" and face["candidate"] is None

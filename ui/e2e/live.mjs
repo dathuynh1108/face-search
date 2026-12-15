@@ -11,7 +11,7 @@ const camera = file('.local/virtual-camera.y4m');
 const photo = file('backend/tests/fixtures/synthetic/photo-12.jpg');
 const operator = process.env.FACE_TOKEN;
 const measure = process.argv.includes('--timing');
-const origin = 'http://localhost:5173';
+const origin = process.env.FACE_TEST_PORT === '5184' ? 'http://localhost:5184' : 'http://localhost:5173';
 const api = origin + '/api/v1';
 const name = 'Smoke ' + randomUUID().slice(0, 8);
 if (!operator || !existsSync(camera) || !existsSync(photo)) {
@@ -32,6 +32,7 @@ let created;
 async function attempt(action) {
   await button(page, 'Start camera').click();
   const permission = page.getByRole('dialog', { name: 'Start camera' });
+  await permission.getByRole('radio', { name: 'Single capture' }).check();
   await permission.getByRole('checkbox').check();
   await button(permission, 'Start camera').click();
   await expect(page.getByText('Live preview')).toBeVisible();
@@ -100,6 +101,15 @@ try {
   created = api + '/people/' + id;
   await expect(page.getByText('Added 1 photo for ' + name + '.')).toBeVisible();
   await button(page.getByRole('banner'), 'Camera search').click();
+  await button(page, 'Start camera').click();
+  const permission = page.getByRole('dialog', { name: 'Start camera' });
+  await expect(permission.getByRole('radio', { name: 'Live identification' })).toBeChecked();
+  await permission.getByRole('checkbox').check();
+  await button(permission, 'Start camera').click();
+  await expect(webcam.locator('.face-box.match .face-tag')).toHaveText(name, { timeout: 10000 });
+  await expect(page.getByRole('complementary', { name: 'Live results' }).getByText(name)).toBeVisible();
+  await button(webcam, 'Stop camera').click();
+  await expect(webcam.locator('.face-box')).toHaveCount(0);
   await attempt('Identify');
   await expect(result.getByText(name, { exact: true })).toBeVisible({ timeout: 10000 });
   await expect(result.getByText('Possible match')).toBeVisible();
@@ -124,7 +134,7 @@ try {
   await expect(page.getByText('Deleted ' + name + ' and their enrolled photos.')).toBeVisible();
   assert.equal((await page.request.get(created, { headers })).status(), 404);
   created = undefined;
-  console.log('Live browser passed enrollment, Identify, Search, Verify and deletion.');
+  console.log('Live browser passed enrollment, live name overlay, Identify, Search, Verify and deletion.');
 } finally {
   try {
     if (created) {

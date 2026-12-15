@@ -34,6 +34,16 @@ The layout uses sample data. On narrow screens, place the result below the actio
 
 ## 2. Camera search
 
+### Live camera overlays
+
+**Live identification** is selected by default in Identify and Find candidates. The operator confirms permission from everyone in view before starting the camera. The client sends new JPEGs through the [live WebSocket](api.md#live-camera-websocket), with at most one request in flight. Identify updates automatically. In Find candidates, the operator can also select Search for a ranked shortlist from a one-person capture. Selecting Single capture disables streaming and restores manual operation.
+
+RetinaFace supplies up to six boxes. The UI mirrors the horizontal coordinate as `1 - x - width`, scales each box to the displayed video and centers it within any letterboxing. The label text stays upright. A green box carries a possible match after three consecutive usable samples. A white box marks an unknown visitor. Amber labels explain quality failures. The side panel shows the current profiles. An expired reply cannot restore an old name. The browser clears each overlay 750 ms after its source frame was captured at the latest.
+
+Verify uses **Live face boxes**. The preview runs only the detector, with no profile lookup. The operator selects an account and presses Verify for the separate one-to-one check. If the camera does not deliver video, the UI withholds capture controls. It releases the stream on a stall, a hidden tab, a mode change, navigation, sign-out or Stop camera. Live capture can continue while the view is active.
+
+### Manual comparisons
+
 Choose the mode before capturing frames. The operator demo defaults to **Identify** to simulate an office entrance. Restrict this administrative interface to operators.
 
 | Mode | Action and result |
@@ -45,9 +55,9 @@ Choose the mode before capturing frames. The operator demo defaults to **Identif
 Changing the mode or target profile cancels any pending attempt, clears the previous data, and requires a fresh capture. Each mode reads its own status from `GET /gallery`. All modes share the following camera workflow.
 
 - When the page opens, load only the gallery status. Once the user consents to the current use, they select **Start camera**. Call [getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) with the user-facing camera, a preferred resolution of 1280×720, and `audio: false`. Serve the demo on localhost or HTTPS. The app does not ask for microphone permission.
-- The preview shows the local video feed. CSS can mirror the preview while the uploaded frames retain their original orientation. Show “Each attempt sends 3 frames. Video is not saved.” If the gallery is empty or the selected mode is unavailable, explain why and disable that mode's action.
+- With **Single capture**, the preview shows the local video feed. CSS can mirror the preview while the uploaded frames retain their original orientation. Show “Each attempt sends 3 frames. Video is not saved.” If the gallery is empty or the selected mode is unavailable, explain why and disable that mode's action.
 - Selecting the action clears the old result and captures three new frames at approximately 0, 250, and 500 ms. Check that media timestamps increase and wait up to 2 seconds for three distinct frames. Preserve the aspect ratio, cap the long edge at 1280 px, and start with JPEG quality 0.85. If there are too few frames, ask the user to capture again. Send one POST for the selected mode. Attempts are never queued or retried automatically.
-- The first version allows up to one pending attempt. Show “Capturing frame 2 of 3,” followed by “Searching.” Time out the HTTP request after 5 seconds. Release captured frames from memory after processing. Between attempts, the camera provides a preview only. Stop it after 60 seconds of inactivity.
+- Manual capture allows one pending attempt. Show “Capturing frame 2 of 3,” followed by “Searching.” Time out the HTTP request after 5 seconds. Release captured frames from memory after processing. Between attempts, the camera provides a preview only. Stop it after 60 seconds of inactivity.
 - When the user selects **Stop camera**, switches tabs, the page becomes hidden, the device disconnects, or the user signs out, cancel the request with `AbortController`, increment the internal session counter, [stop each track](https://developer.mozilla.org/en-US/docs/Web/API/MediaStreamTrack/stop), detach `srcObject`, and clear the result and buffered frames. Ignore results from earlier sessions. If the user closes the camera before permission is granted, stop any stream that arrives later. Clear the result after 15 seconds or immediately when the user selects **Clear result**.
 
 | State | UI response |

@@ -26,6 +26,8 @@ CONSENT_VERSION = "pilot-v1"
 MAX_PEOPLE = 1_000
 MAX_PHOTOS = 5
 DIMENSIONS = 512
+LIVE_FACE_LIMIT = 6
+type Box = tuple[float, float, float, float]
 
 
 class Mode(StrEnum):
@@ -84,10 +86,16 @@ class Upload:
 
 @dataclass(frozen=True, slots=True)
 class Face:
-    box: tuple[float, float, float, float]
+    box: Box
     portrait: bytes
     content_mac: bytes
     embedding: torch.Tensor
+
+
+@dataclass(frozen=True, slots=True)
+class Observation:
+    box: Box
+    sample: Face | Code | None
 
 
 @dataclass(frozen=True, slots=True)

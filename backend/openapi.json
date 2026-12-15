@@ -19,8 +19,8 @@
             "type": "string"
           },
           "score": {
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "maximum": 1,
+            "minimum": -1,
             "title": "Score",
             "type": "number"
           }
@@ -220,6 +220,96 @@
           "box"
         ],
         "title": "Inspection",
+        "type": "object"
+      },
+      "LiveFace": {
+        "additionalProperties": false,
+        "properties": {
+          "box": {
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "$ref": "#/components/schemas/Unit"
+              },
+              {
+                "$ref": "#/components/schemas/Unit"
+              },
+              {
+                "$ref": "#/components/schemas/Unit"
+              },
+              {
+                "$ref": "#/components/schemas/Unit"
+              }
+            ],
+            "title": "Box",
+            "type": "array"
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Candidate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Code"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status": {
+            "enum": [
+              "checking",
+              "match",
+              "unknown",
+              "quality",
+              "empty",
+              "unavailable",
+              "detected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "track_id": {
+            "minimum": 1,
+            "title": "Track Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "track_id",
+          "box",
+          "status"
+        ],
+        "title": "LiveFace",
+        "type": "object"
+      },
+      "LiveFrame": {
+        "additionalProperties": false,
+        "properties": {
+          "faces": {
+            "items": {
+              "$ref": "#/components/schemas/LiveFace"
+            },
+            "maxItems": 6,
+            "title": "Faces",
+            "type": "array"
+          }
+        },
+        "required": [
+          "faces"
+        ],
+        "title": "LiveFrame",
         "type": "object"
       },
       "Match": {
@@ -506,8 +596,8 @@
         "type": "object"
       },
       "Unit": {
-        "maximum": 1.0,
-        "minimum": 0.0,
+        "maximum": 1,
+        "minimum": 0,
         "type": "number"
       },
       "Unknown": {

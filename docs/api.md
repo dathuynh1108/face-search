@@ -11,6 +11,14 @@ The backend exports the [OpenAPI document](../backend/openapi.json) from its rou
 - Enrollment images must be JPEG or PNG. Each file is limited to 5 MiB, 12 megapixels, and 6,000 px on the longer side. A batch may contain up to 5 images totaling 25 MiB of image data. Webcam requests contain exactly 3 JPEGs, each at most 1 MiB and 1280 px on the longer side. The corresponding request body limits are 6 MiB for inspection, 26 MiB for saving, and 4 MiB for search, including multipart overhead.
 - The multipart reader counts streamed bytes and keeps its in-memory limit above the maximum permitted body. The worker allows 15 seconds for upload parsing, then 4 seconds for inspection or a webcam decision and 12 seconds for a write. Disable request body logging at the proxy, in APM and in access logs.
 
+## Live camera WebSocket
+
+Connect to `/api/v1/live` through the same-origin UI proxy. The handshake checks Host and Origin and rejects query parameters. Send a JSON object with `token` (the operator code), `consent_confirmed` (boolean true) and `mode` (`identify`, `search` or `verify`). The server replies with `{"ready":true}`. Keep secrets out of URLs and logs. After authentication, send one binary JPEG per message, at most 1 MiB and 1280 px on the longer side. Wait for the reply before sampling the next frame. The browser caps the rate at ten samples per second. A five-second idle timeout closes the socket.
+
+The [LiveFrame schema](../backend/face_search/contracts.py) returns `faces` with a connection-local track number, a normalized `[x,y,width,height]` box in unmirrored source coordinates and a status. Only `match` includes a candidate. Possible states are `checking`, `match`, `unknown`, `quality`, `empty`, `unavailable` and `detected`. The last state is the detection-only Verify preview. The client presents live suggestions for review. It never uses them as verification decisions.
+
+For Search and Identify the worker associates detections from adjacent samples when the overlap is unambiguous in both directions and IoU is at least 0.25. A missing track, competing association, quality failure, gallery revision or gap over 800 ms resets the evidence. At most two prior embeddings per track remain in memory between messages. The third usable frame triggers the existing Identify thresholds, cross-frame consistency and distinct-person margin checks. The next update recomputes the decision. Interrupting the socket discards session history. A close after acceptance uses 4000 plus the HTTP error number, with a short error code as the reason.
+
 ## Endpoints
 
 | Method and path | Input | Success |

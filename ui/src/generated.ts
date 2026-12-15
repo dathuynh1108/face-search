@@ -277,6 +277,32 @@ export interface components {
                 components["schemas"]["Unit"]
             ];
         };
+        /** LiveFace */
+        LiveFace: {
+            /** Box */
+            box: [
+                components["schemas"]["Unit"],
+                components["schemas"]["Unit"],
+                components["schemas"]["Unit"],
+                components["schemas"]["Unit"]
+            ];
+            /** @default null */
+            candidate: components["schemas"]["Candidate"] | null;
+            /** @default null */
+            reason: components["schemas"]["Code"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "checking" | "match" | "unknown" | "quality" | "empty" | "unavailable" | "detected";
+            /** Track Id */
+            track_id: number;
+        };
+        /** LiveFrame */
+        LiveFrame: {
+            /** Faces */
+            faces: components["schemas"]["LiveFace"][];
+        };
         /** Match */
         Match: {
             /**

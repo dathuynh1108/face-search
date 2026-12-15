@@ -11,6 +11,8 @@ async function startPreview(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Start camera' });
   const start = dialog.getByRole('button', { name: 'Start camera' });
   await expect(start).toBeDisabled();
+  const single = dialog.getByRole('radio', { name: 'Single capture' });
+  if (await single.count()) await single.check();
   await dialog.getByRole('checkbox', { name: /permission to use the webcam/ }).check();
   await start.click();
   await expect(page.getByText('Live preview')).toBeVisible();
@@ -250,4 +252,76 @@ test('gallery opens a profile, deletes one photo, then deletes the profile', asy
   await expect(page.getByRole('button', { name: /View profile for Fixture Alpha/ })).toHaveCount(0);
   expect(api.deletes[1]).toBe(`/api/v1/people/${alphaId}`);
   expect(api.unexpected).toEqual([]);
+});
+
+test('live identification mirrors both boxes, clears stale names and stops on tab change', async ({ page }) => {
+  const api = await mockApi(page);
+  let received = 0;
+  let closed = false;
+  let release: (() => void) | undefined;
+  await page.routeWebSocket('**/api/v1/live', socket => {
+    expect(new URL(socket.url()).search).toBe('');
+    socket.onClose(() => { closed = true; });
+    socket.onMessage(data => {
+      if (typeof data === 'string') {
+        expect(JSON.parse(data)).toEqual({ token: testCode, consent_confirmed: true, mode: 'identify' });
+        socket.send(JSON.stringify({ ready: true }));
+        return;
+      }
+      received++;
+      expect(data.length).toBeLessThanOrEqual(1024 * 1024);
+      expect([...data.subarray(0, 3)]).toEqual([255, 216, 255]);
+      const faces = [
+        { track_id: 1, box: [.1, .25, .2, .45], status: 'match', candidate: api.alpha, reason: null },
+        { track_id: 2, box: [.7, .25, .2, .45], status: 'unknown', candidate: null, reason: null },
+      ];
+      if (received === 1) socket.send(JSON.stringify({ faces }));
+      else if (received === 2) release = () => socket.send(JSON.stringify({ faces }));
+      else socket.send(JSON.stringify({ faces: [] }));
+    });
+  });
+  await page.goto('/');
+  await signIn(page);
+  await page.getByRole('button', { name: 'Start camera' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Start camera' });
+  await expect(dialog.getByRole('radio', { name: 'Live identification' })).toBeChecked();
+  await expect(dialog.getByRole('button', { name: 'Start camera' })).toBeDisabled();
+  expect(received).toBe(0);
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Start camera' }).click();
+  const known = page.locator('.face-box.match');
+  await expect(known).toHaveText('Fixture Alpha');
+  await expect(page.locator('.face-box.unknown')).toHaveText('Unknown');
+  const overlay = await page.locator('.live-overlay').boundingBox();
+  const box = await known.boundingBox();
+  expect(Math.abs(box!.x - (overlay!.x + .7 * overlay!.width))).toBeLessThan(1);
+  expect(Math.abs(box!.y - (overlay!.y + .25 * overlay!.height))).toBeLessThan(1);
+  await expect.poll(() => received).toBe(2);
+  await expect(page.locator('.face-box')).toHaveCount(0, { timeout: 2500 });
+  await expect(page.getByText('Fixture Alpha', { exact: true })).toHaveCount(0);
+  expect(received).toBe(2);
+  release!();
+  await expect(page.getByText('No face detected')).toBeVisible();
+  await page.getByRole('button', { name: 'Photo gallery', exact: true }).click();
+  await expect.poll(() => closed).toBe(true);
+  expect(api.attempts).toHaveLength(0);
+});
+
+test('a detached preview turns the camera off and prevents stale Search captures', async ({ page }) => {
+  const api = await mockApi(page);
+  await page.goto('/');
+  await signIn(page);
+  await page.getByRole('button', { name: 'Find candidates' }).click();
+  await startPreview(page);
+  await page.locator('video').evaluate(video => {
+    const preview = video as HTMLVideoElement;
+    preview.srcObject = null;
+  });
+  await expect(page.getByRole('heading', { name: 'Camera is off' })).toBeVisible({ timeout: 4500 });
+  await expect(page.getByText('Live preview')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toHaveCount(0);
+  await expect(page.getByText(/No camera frames received/)).toBeVisible();
+  expect(api.attempts).toHaveLength(0);
+  await startPreview(page);
+  await page.getByRole('button', { name: 'Stop camera' }).click();
 });

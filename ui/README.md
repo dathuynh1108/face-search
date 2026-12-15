@@ -7,7 +7,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173) and enter the operator code. **Add photos** works with the camera off. Preview stays in the browser until the operator requests a three-frame comparison. Use **Photo gallery** to inspect records, add a reference photo, choose an account for Verify or delete a profile.
+Open [localhost:5173](http://localhost:5173) and enter the operator code. **Add photos** works with the camera off. In **Identify** and **Find candidates**, choose **Start camera → Live identification** to display face boxes and names directly on the mirrored preview. An unknown person gets a white box. A stable match gets a green box and the enrolled display name. In **Verify**, the preview shows boxes only. Choose **Single capture** to keep the preview in the browser until a manual comparison. Use **Photo gallery** to inspect records, add a reference photo, choose an account for Verify or delete a profile.
 
 ## Checks
 

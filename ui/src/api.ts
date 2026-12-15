@@ -6,6 +6,8 @@ export type PersonDetail = Schemas['PersonDetail'];
 export type PersonPage = Schemas['PersonPage'];
 export type Gallery = Schemas['GalleryStatus'];
 export type Candidate = Schemas['Candidate'];
+export type LiveFace = Schemas['LiveFace'];
+export type LiveFrame = Schemas['LiveFrame'];
 type Inspection = Schemas['Inspection'];
 type WriteResult = Schemas['WriteResult'];
 type ErrorResponse = Schemas['ErrorResponse'];
@@ -104,6 +106,16 @@ export function createApi(token: string, onUnauthorized: () => void) {
   }
 
   return {
+    openLive(mode: Mode) {
+      const url = new URL('/api/v1/live', location.href);
+      url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const socket = new WebSocket(url);
+      socket.onopen = () => socket.send(JSON.stringify({ token, consent_confirmed: true, mode }));
+      socket.addEventListener('close', event => {
+        if (event.code === 4401) onUnauthorized();
+      });
+      return socket;
+    },
     gallery: (signal?: AbortSignal, notifyOn401?: boolean) => json<Gallery>('/gallery', { signal }, notifyOn401),
     people(q: string, cursor: string | null, signal?: AbortSignal) {
       const params = new URLSearchParams({ limit: '20' });

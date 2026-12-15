@@ -13,7 +13,17 @@ from PIL import Image, ImageCms, ImageOps
 from torch import Tensor, nn
 from torch.nn import functional as F
 
-from .domain import DIMENSIONS, MAX_PHOTOS, Code, Face, Problem, Upload
+from .domain import (
+    DIMENSIONS,
+    LIVE_FACE_LIMIT,
+    MAX_PHOTOS,
+    Box,
+    Code,
+    Face,
+    Observation,
+    Problem,
+    Upload,
+)
 
 _DETECTOR_SIDE = 640
 _CROP_SIDE = 112
@@ -135,7 +145,7 @@ class Vision:
         except (OSError, ValueError, TypeError, SyntaxError, ImageCms.PyCMSError) as exc:
             raise Problem(Code.INVALID_IMAGE, index) from exc
 
-    def _infer(self, decoded: list[np.ndarray], *, webcam: bool) -> list[Face | Code]:
+    def _detect(self, decoded: list[np.ndarray]):
         images = [torch.from_numpy(image).to(self.device).permute(2, 0, 1) for image in decoded]
         inputs, scales, offsets = zip(*(self._letterbox(image) for image in images), strict=True)
         batch = torch.stack(inputs)
@@ -159,6 +169,10 @@ class Vision:
         ):
             raise Problem(Code.MODEL_UNAVAILABLE)
 
+        return images, scales, offsets, boxes, scores, landmarks
+
+    def _infer(self, decoded: list[np.ndarray], *, webcam: bool) -> list[Face | Code]:
+        images, scales, offsets, boxes, scores, landmarks = self._detect(decoded)
         results: list[Face | Code] = [Code.NO_FACE] * len(images)
         crops: list[Tensor] = []
         selected: list[tuple[int, Tensor]] = []
@@ -176,28 +190,10 @@ class Vision:
         if not crops:
             return results
 
-        encoded = self.encoder(torch.stack(crops).div(127.5).sub(1))
-        if (
-            not isinstance(encoded, Tensor)
-            or encoded.shape != (len(crops), DIMENSIONS)
-            or encoded.device != batch.device
-            or encoded.dtype != torch.float32
-        ):
-            raise Problem(Code.MODEL_UNAVAILABLE)
-        norms = torch.linalg.vector_norm(encoded, dim=1, keepdim=True)
-        if not (torch.isfinite(encoded).all() & torch.isfinite(norms).all() & (norms > 1e-8).all()):
-            raise Problem(Code.MODEL_UNAVAILABLE)
-
-        embeddings = encoded / norms
+        embeddings = self._encode(crops)
         for (index, box), crop, embedding in zip(selected, crops, embeddings, strict=True):
-            left, top, right, bottom = box.tolist()
             height, width = decoded[index].shape[:2]
-            normalized_box = (
-                left / width,
-                top / height,
-                (right - left) / width,
-                (bottom - top) / height,
-            )
+            normalized_box = self._normalized_box(box, width, height)
             portrait = b""
             content_mac = b""
             if not webcam:
@@ -208,6 +204,61 @@ class Vision:
                 content_mac = digest.digest()
             results[index] = Face(normalized_box, portrait, content_mac, embedding)
         return results
+
+    def _encode(self, crops: list[Tensor]) -> Tensor:
+        encoded = self.encoder(torch.stack(crops).div(127.5).sub(1))
+        if (
+            not isinstance(encoded, Tensor)
+            or encoded.shape != (len(crops), DIMENSIONS)
+            or encoded.device != crops[0].device
+            or encoded.dtype != torch.float32
+        ):
+            raise Problem(Code.MODEL_UNAVAILABLE)
+        norms = torch.linalg.vector_norm(encoded, dim=1, keepdim=True)
+        if not (torch.isfinite(encoded).all() & torch.isfinite(norms).all() & (norms > 1e-8).all()):
+            raise Problem(Code.MODEL_UNAVAILABLE)
+
+        return encoded / norms
+
+    @staticmethod
+    def _normalized_box(box: Tensor, width: int, height: int) -> Box:
+        left, top, right, bottom = box.tolist()
+        return (left / width, top / height, (right - left) / width, (bottom - top) / height)
+
+    @torch.inference_mode()
+    def live(self, upload: Upload, *, recognize: bool) -> list[Observation]:
+        decoded = self._decode(upload, webcam=True, index=0)
+        try:
+            images, scales, offsets, boxes, scores, landmarks = self._detect([decoded])
+            image = images[0]
+            height, width = decoded.shape[:2]
+            observations: list[Observation] = []
+            crops, positions = [], []
+            for index in self._face_indices(boxes[0], scores[0], LIVE_FACE_LIMIT):
+                box = self._source_box(image, boxes[0, index], scales[0], offsets[0])
+                rect = self._normalized_box(box, width, height)
+                if rect[2] <= 0 or rect[3] <= 0:
+                    continue
+                crop = (
+                    self._crop(
+                        image, box, scores[0, index], landmarks[0, index], scales[0], offsets[0]
+                    )
+                    if recognize
+                    else None
+                )
+                if isinstance(crop, Tensor):
+                    positions.append(len(observations))
+                    crops.append(crop)
+                    observations.append(Observation(rect, None))
+                else:
+                    observations.append(Observation(rect, crop))
+            if crops:
+                for pos, vector in zip(positions, self._encode(crops), strict=True):
+                    rect = observations[pos].box
+                    observations[pos] = Observation(rect, Face(rect, b"", b"", vector))
+            return observations
+        except RuntimeError as exc:
+            raise Problem(Code.MODEL_UNAVAILABLE) from exc
 
     def _letterbox(self, image: Tensor) -> tuple[Tensor, Tensor, Tensor]:
         height, width = image.shape[-2:]
@@ -238,9 +289,10 @@ class Vision:
         return padded - self._bgr_mean, scales, offset
 
     @staticmethod
-    def _face_index(boxes: Tensor, scores: Tensor) -> int | Code:
+    def _face_indices(boxes: Tensor, scores: Tensor, limit: int) -> list[int]:
+        # Greedy NMS on the inference device. A tie selects the earliest prior.
         if not scores.numel():
-            return Code.NO_FACE
+            return []
         sides = boxes[:, 2:] - boxes[:, :2]
         valid = (
             torch.isfinite(scores)
@@ -249,21 +301,37 @@ class Vision:
             & torch.isfinite(boxes).all(dim=1)
             & (sides > 0).all(dim=1)
         )
-        if not valid.any():
-            return Code.NO_FACE
-        # argmax uses the first prior when confidence scores tie.
-        best_index = int(scores.masked_fill(~valid, -torch.inf).argmax())
-        best = boxes[best_index]
-        intersection = (
-            (torch.minimum(boxes[:, 2:], best[2:]) - torch.maximum(boxes[:, :2], best[:2]))
-            .clamp_min(0)
-            .prod(dim=1)
-        )
+        indices = []
         areas = sides.prod(dim=1)
-        iou = intersection / (areas + areas[best_index] - intersection)
-        if (valid & (iou <= 0.40)).any():
-            return Code.MULTIPLE_FACES
-        return best_index
+        while len(indices) < limit and valid.any():
+            best_index = int(scores.masked_fill(~valid, -torch.inf).argmax())
+            indices.append(best_index)
+            if len(indices) == limit:
+                break
+            best = boxes[best_index]
+            intersection = (
+                (torch.minimum(boxes[:, 2:], best[2:]) - torch.maximum(boxes[:, :2], best[:2]))
+                .clamp_min(0)
+                .prod(dim=1)
+            )
+            iou = intersection / (areas + areas[best_index] - intersection)
+            valid = valid & (iou <= 0.40)
+        return indices
+
+    @staticmethod
+    def _face_index(boxes: Tensor, scores: Tensor) -> int | Code:
+        indices = Vision._face_indices(boxes, scores, 2)
+        if not indices:
+            return Code.NO_FACE
+        return indices[0] if len(indices) == 1 else Code.MULTIPLE_FACES
+
+    @staticmethod
+    def _source_box(image: Tensor, detected: Tensor, scale: Tensor, offset: Tensor) -> Tensor:
+        height, width = image.shape[-2:]
+        bounds = image.new_tensor((width, height), dtype=torch.float32)
+        return torch.minimum(
+            ((detected.reshape(2, 2) - offset) / scale).clamp_min(0), bounds
+        ).flatten()
 
     def _candidate(
         self,
@@ -277,18 +345,27 @@ class Vision:
         index = self._face_index(boxes, scores)
         if isinstance(index, Code):
             return index
-        if scores[index] < 0.90:
-            return Code.WEAK_DETECTION
+        box = self._source_box(image, boxes[index], scale, offset)
+        crop = self._crop(image, box, scores[index], landmarks[index], scale, offset)
+        return crop if isinstance(crop, Code) else (box, crop)
 
+    def _crop(
+        self,
+        image: Tensor,
+        box: Tensor,
+        score: Tensor,
+        landmarks: Tensor,
+        scale: Tensor,
+        offset: Tensor,
+    ) -> Tensor | Code:
+        if score < 0.90:
+            return Code.WEAK_DETECTION
         height, width = image.shape[-2:]
         bounds = image.new_tensor((width, height), dtype=torch.float32)
-        box = torch.minimum(
-            ((boxes[index].reshape(2, 2) - offset) / scale).clamp_min(0), bounds
-        ).flatten()
         if (box[2:] - box[:2]).min() < 96:
             return Code.FACE_TOO_SMALL
 
-        points = (landmarks[index] - offset) / scale
+        points = (landmarks - offset) / scale
         if not (torch.isfinite(points) & (points >= 0) & (points < bounds)).all():
             return Code.INVALID_LANDMARKS
         eye_delta = points[1] - points[0]
@@ -301,7 +378,7 @@ class Vision:
         if crop is None:
             return Code.INVALID_LANDMARKS
         quality = self._quality(crop)
-        return (box, crop) if quality is None else quality
+        return crop if quality is None else quality
 
     def _align(self, image: Tensor, points: Tensor) -> Tensor | None:
         """Fit source-to-target similarity and sample with its inverse."""

@@ -16,6 +16,7 @@ from fastapi import Request
 from .artifacts import load_vision
 from .calibration import Policies
 from .domain import CONSENT_VERSION, MAX_PEOPLE, MAX_PHOTOS, PIPELINE_ID, Code, Mode, Problem
+from .live import LiveSession
 from .matching import Matcher
 from .settings import Settings
 from .store import Store
@@ -103,12 +104,13 @@ class Service:
 
     async def submit(
         self,
-        request: Request,
+        request: Request | None,
         body: Submission,
         *,
         key: UUID | None,
         target: UUID | None,
         mode: Mode | None,
+        live: LiveSession | None = None,
     ) -> dict:
         budget = 12 if key else 4
         deadline = monotonic() + budget
@@ -117,7 +119,7 @@ class Service:
         try:
             async with asyncio.timeout(budget):
                 while not acquired:
-                    if await request.is_disconnected():
+                    if request is not None and await request.is_disconnected():
                         raise Problem(Code.TIMEOUT)
                     try:
                         acquired = await asyncio.wait_for(self._worker_lock.acquire(), 0.1)
@@ -125,7 +127,7 @@ class Service:
                         continue
                 loop = asyncio.get_running_loop()
                 task = loop.run_in_executor(
-                    self._pool, self._process, body, key, target, mode, deadline, stopped
+                    self._pool, self._process, body, key, target, mode, deadline, stopped, live
                 )
                 task.add_done_callback(self._finished)
                 acquired = False  # The running task owns the lock, even if HTTP times out.
@@ -150,8 +152,11 @@ class Service:
         mode: Mode | None,
         deadline: float,
         stopped: Event,
+        live: LiveSession | None,
     ) -> dict:
         try:
+            if live is not None:
+                return self._live(body, live)
             if mode:
                 return self._match(body, mode)
             return self._enroll(body, key, target, deadline, stopped)
@@ -223,6 +228,31 @@ class Service:
             decision = self.matcher.decide(mode, faces, snapshot)
             self.store.validate_snapshot(snapshot)
             return decision
+        except (Problem, psycopg.Error):
+            self.matcher.invalidate()
+            raise
+
+    def _live(self, body: Submission, session: LiveSession) -> dict:
+        if self.vision is None:
+            raise Problem(Code.MODEL_UNAVAILABLE)
+        if session.mode is Mode.VERIFY:
+            # Never search the gallery or compute embeddings for a verification preview.
+            boxes = self.vision.live(body.files[0], recognize=False)
+            return {
+                "faces": [
+                    {"track_id": i, "box": face.box, "status": "detected"}
+                    for i, face in enumerate(boxes, 1)
+                ]
+            }
+        snapshot = self.store.snapshot(cached=self.matcher.cached)
+        if snapshot.templates == []:
+            self.matcher.invalidate()
+        recognize = snapshot.templates != [] and self.policies.enabled(Mode.IDENTIFY)
+        observations = self.vision.live(body.files[0], recognize=recognize)
+        try:
+            result = session.update(observations, self.matcher, snapshot)
+            self.store.validate_snapshot(snapshot)
+            return result
         except (Problem, psycopg.Error):
             self.matcher.invalidate()
             raise

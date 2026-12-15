@@ -11,7 +11,7 @@ At an office entrance, use **Identify** against the site’s enrollment gallery 
 | What should be measured? | Recall@3 and incorrect candidates returned for people outside the gallery | FNIR at the chosen FPIR and the misidentification rate | FNMR at the chosen FMR, by reference source |
 | Who sees the result? | An operator with search permission | The operator. A public-facing device displays status only. | The requesting session, with no disclosure of other profiles |
 
-The webcam pilot is a specification for these three modes with consenting participants and operator review. The design uses the GPU for model inference and exact similarity scoring. The CPU handles ordinary application work, and model inference has no CPU fallback.
+The webcam pilot supports all three modes with consenting participants and operator review. The optional [live display](ui.md#live-camera-overlays) can label multiple participants in the demonstration. Each manual decision still requires just one person in view. The design uses the GPU for model inference and exact similarity scoring. The CPU handles ordinary application work, and model inference has no CPU fallback.
 
 ## 1. Reception desks and office entrances
 

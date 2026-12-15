@@ -15,4 +15,4 @@ RUN uv sync --locked --no-dev --no-install-project --no-cache --python /usr/bin/
 
 COPY face_search/ face_search/
 EXPOSE 8100
-CMD ["python", "-m", "uvicorn", "face_search.main:app", "--host", "0.0.0.0", "--port", "8100", "--workers", "1", "--no-access-log"]
+CMD ["python", "-m", "uvicorn", "face_search.main:app", "--host", "0.0.0.0", "--port", "8100", "--workers", "1", "--no-access-log", "--ws-max-size", "1048576", "--ws-max-queue", "1"]

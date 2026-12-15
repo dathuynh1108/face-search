@@ -102,7 +102,8 @@ p { line-height: 1.5; }
   border: 1px solid #151e2d; color: white;
 }
 .preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0e1522; transform: scaleX(-1); visibility: hidden; }
-.is-live .preview { visibility: visible; }
+.is-live .preview, .is-starting .preview { visibility: visible; }
+.is-starting .camera-placeholder { background: #131b2a; border-radius: 10px; }
 .viewfinder { position: absolute; inset: 15% 13.5%; pointer-events: none; opacity: .97; }
 .viewfinder i { position: absolute; width: clamp(17px, 3.2vw, 39px); height: clamp(17px, 3.2vw, 39px); border: solid #f7f9ff; border-width: 0; }
 .viewfinder i:nth-child(1) { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 12px; }
@@ -285,3 +286,26 @@ p { line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; }
 }
+
+.camera-actions .live-label { position: static; background: #e4f8ef; color: #095940; border: 0; font-weight: 650; }
+.camera-actions .live-label i { background: #0a865a; }
+.capture-choice { display: flex; flex-wrap: wrap; gap: .45rem 1.25rem; margin-block: 0 1rem; }
+.capture-choice label { display: flex; align-items: center; gap: .4rem; font-weight: 620; cursor: pointer; }
+.capture-choice input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--primary); }
+.live-overlay { position: absolute; inset: 0; margin: auto; pointer-events: none; z-index: 1; }
+.face-box {
+  --outline: #fff;
+  position: absolute; border: 2px solid var(--outline); border-radius: 5px;
+  box-shadow: 0 0 0 1px #0510207d, inset 0 0 0 1px #05102045;
+}
+.face-box.match { --outline: #49f2bb; }
+.face-box.quality { --outline: #ffce76; }
+.face-box.checking { --outline: #b1d4ff; }
+.face-tag {
+  display: block; position: absolute; padding: .25rem .55rem; border-radius: 4px;
+  color: #071d26; background: var(--outline); box-shadow: 0 1px 4px #0004;
+  font-size: clamp(.8rem, 1.25vw, .98rem); line-height: 1.25; font-weight: 700;
+  white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+}
+.live-person { padding: .9rem; }
+.live-person .person-summary { white-space: normal; }

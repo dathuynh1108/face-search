@@ -43,6 +43,12 @@ The first two Identify runs overlapped heavy host activity, including browser te
 
 With two simultaneous Identify clients, 200 of 200 attempts returned a match. The median was 537.0 ms, p95 was 600.4 ms and throughput was 3.69 completed requests/s. With four closed-loop clients, two requests reached a decision and 198 received HTTP 429. The two decision times were 303.9 and 594.5 ms. The one-active, one-waiting capacity limit applies before image parsing. Rejected calls return immediately, and the benchmark client issues its next call without backoff. Its aggregate request rate under overload would misrepresent recognition capacity.
 
+## Live overlay check
+
+The M1 Pro processed a separate two-person 960×540 virtual camera feed. One fictional profile was enrolled and one was absent. In Find candidates, the first two replies returned two pending boxes. All 33 remaining replies showed one named match and one unknown visitor. The browser received 5.49 updates/s across 35 replies, including a resize from 1487×1058 to 390×844. Labels followed the correct mirrored boxes. This measures overlay updates on one short synthetic clip. It does not measure camera frame rate or population accuracy.
+
+The revised regression suite passed 86 backend tests on macOS with 17 CUDA-specific skips and 12 desktop/mobile browser tests. The real API test used a separate gallery and exercised the automatic label, manual comparisons, enrollment and deletion. A development reload regression was reproduced with a detached stream and a stale Live preview indicator. The same refresh now returns the camera to its off state.
+
 ## Browser timing on the Mac
 
 The live test in Chromium used the local Vite proxy, the real MPS backend and four enrolled synthetic profiles. The fourth was created through **Add photos**. The virtual webcam looped three different views at 640×480 and 12 fps. Each click captured three JPEGs about 250 ms apart. The timer began at the click event and ended one animation frame after the expected decision text first appeared. This includes the capture window and UI update. Camera startup, photo loading after the decision and human review are outside the interval.
