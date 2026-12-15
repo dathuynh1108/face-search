@@ -1,6 +1,6 @@
 # Face Search implementation specification
 
-Planning release 0.2 · 15 December 2026
+[Run the pilot](running-cuda.md) · [Model provenance](checkpoints.md) · [GPU measurements](benchmarks.md) · 15 December 2026
 
 [Technical report (PDF)](pipeline.pdf) · [Single-file LaTeX source](pipeline.tex) · [Product scenarios](product.md) · [Research by use case](research/README.md)
 
@@ -47,9 +47,9 @@ flowchart TD
     L -->|Claimed profile| K
 ```
 
-The pilot uses one supervised operator, one local gallery, at most 1,000 profiles and up to five photos per person. These are proposed test bounds. Run the backend natively on macOS for MPS, or in a Linux GPU container for CUDA. The UI proxies requests to the backend on the same origin. PostgreSQL is infrastructure. No third application service, background surveillance or automatic door control is planned.
+The pilot uses one supervised operator, one local gallery, at most 1,000 profiles and up to five photos per person. The backend enforces these limits. Run the backend natively on macOS for MPS, or in a Linux GPU container for CUDA. The UI proxies requests to the backend on the same origin. PostgreSQL is infrastructure. No third application service, background surveillance or automatic door control is planned.
 
-## Implementation sequence
+## Implementation and acceptance criteria
 
 | Milestone | Work | Exit condition |
 | --- | --- | --- |

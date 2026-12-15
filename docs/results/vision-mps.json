@@ -1,0 +1,204 @@
+{
+  "checkpoint_load_and_startup_warmup_seconds": 3.02,
+  "cuda": null,
+  "cudnn": null,
+  "device": "Apple M1 Pro",
+  "fixture_count": 16,
+  "pipeline": "retina-r50-arc-ir100-v1",
+  "registration": {
+    "distinct_clips": 4,
+    "runs": [
+      {
+        "accepted_frames_per_attempt": {
+          "1": 60
+        },
+        "attempts": 60,
+        "attempts_per_second": 8.27,
+        "decode_cpu_ms": {
+          "n": 60,
+          "p50": 0.977,
+          "p95": 1.201,
+          "p99": 3.095
+        },
+        "detector_cuda_ms": null,
+        "encoder_batch_histogram": {
+          "1": 60
+        },
+        "encoder_cuda_ms": null,
+        "frame_outcomes": {
+          "accepted": 60
+        },
+        "peak_allocated_mib": null,
+        "peak_reserved_mib": null,
+        "wall_ms": {
+          "n": 60,
+          "p50": 118.366,
+          "p95": 138.013,
+          "p99": 172.437
+        }
+      },
+      {
+        "accepted_frames_per_attempt": {
+          "1": 60
+        },
+        "attempts": 60,
+        "attempts_per_second": 8.35,
+        "decode_cpu_ms": {
+          "n": 60,
+          "p50": 0.967,
+          "p95": 1.096,
+          "p99": 1.122
+        },
+        "detector_cuda_ms": null,
+        "encoder_batch_histogram": {
+          "1": 60
+        },
+        "encoder_cuda_ms": null,
+        "frame_outcomes": {
+          "accepted": 60
+        },
+        "peak_allocated_mib": null,
+        "peak_reserved_mib": null,
+        "wall_ms": {
+          "n": 60,
+          "p50": 118.502,
+          "p95": 123.671,
+          "p99": 186.857
+        }
+      },
+      {
+        "accepted_frames_per_attempt": {
+          "1": 60
+        },
+        "attempts": 60,
+        "attempts_per_second": 8.28,
+        "decode_cpu_ms": {
+          "n": 60,
+          "p50": 0.988,
+          "p95": 1.072,
+          "p99": 1.169
+        },
+        "detector_cuda_ms": null,
+        "encoder_batch_histogram": {
+          "1": 60
+        },
+        "encoder_cuda_ms": null,
+        "frame_outcomes": {
+          "accepted": 60
+        },
+        "peak_allocated_mib": null,
+        "peak_reserved_mib": null,
+        "wall_ms": {
+          "n": 60,
+          "p50": 120.062,
+          "p95": 125.474,
+          "p99": 130.073
+        }
+      }
+    ],
+    "warmup": 20
+  },
+  "runtime": "mps",
+  "synthetic_cosine_sanity": {
+    "max_impostor_score": 0.265175,
+    "min_genuine_score": 0.660582,
+    "synthetic_queries_scored": 4,
+    "top1_same_row": 4
+  },
+  "torch": "2.11.0",
+  "torchvision": "0.26.0",
+  "vram_mib": null,
+  "webcam": {
+    "distinct_clips": 4,
+    "runs": [
+      {
+        "accepted_frames_per_attempt": {
+          "3": 200
+        },
+        "attempts": 200,
+        "attempts_per_second": 4.17,
+        "decode_cpu_ms": {
+          "n": 200,
+          "p50": 2.902,
+          "p95": 3.257,
+          "p99": 3.481
+        },
+        "detector_cuda_ms": null,
+        "encoder_batch_histogram": {
+          "3": 200
+        },
+        "encoder_cuda_ms": null,
+        "frame_outcomes": {
+          "accepted": 600
+        },
+        "peak_allocated_mib": null,
+        "peak_reserved_mib": null,
+        "wall_ms": {
+          "n": 200,
+          "p50": 236.904,
+          "p95": 256.12,
+          "p99": 270.265
+        }
+      },
+      {
+        "accepted_frames_per_attempt": {
+          "3": 200
+        },
+        "attempts": 200,
+        "attempts_per_second": 4.24,
+        "decode_cpu_ms": {
+          "n": 200,
+          "p50": 2.86,
+          "p95": 3.268,
+          "p99": 3.36
+        },
+        "detector_cuda_ms": null,
+        "encoder_batch_histogram": {
+          "3": 200
+        },
+        "encoder_cuda_ms": null,
+        "frame_outcomes": {
+          "accepted": 600
+        },
+        "peak_allocated_mib": null,
+        "peak_reserved_mib": null,
+        "wall_ms": {
+          "n": 200,
+          "p50": 231.863,
+          "p95": 253.576,
+          "p99": 271.249
+        }
+      },
+      {
+        "accepted_frames_per_attempt": {
+          "3": 200
+        },
+        "attempts": 200,
+        "attempts_per_second": 3.81,
+        "decode_cpu_ms": {
+          "n": 200,
+          "p50": 3.035,
+          "p95": 3.932,
+          "p99": 5.935
+        },
+        "detector_cuda_ms": null,
+        "encoder_batch_histogram": {
+          "3": 200
+        },
+        "encoder_cuda_ms": null,
+        "frame_outcomes": {
+          "accepted": 600
+        },
+        "peak_allocated_mib": null,
+        "peak_reserved_mib": null,
+        "wall_ms": {
+          "n": 200,
+          "p50": 249.857,
+          "p95": 333.541,
+          "p99": 447.876
+        }
+      }
+    ],
+    "warmup": 20
+  }
+}

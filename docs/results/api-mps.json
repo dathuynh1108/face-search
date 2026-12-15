@@ -1,0 +1,407 @@
+{
+  "1": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "identify",
+        "requests": 200,
+        "wall_seconds": 218.334,
+        "requests_per_second": 0.916,
+        "outcomes": {
+          "http_504": 5,
+          "match": 195
+        },
+        "request_ms": {
+          "p50": 766.54,
+          "p95": 3105.472,
+          "p99": 4399.348
+        },
+        "decision_request_ms": {
+          "p50": 751.118,
+          "p95": 2692.826,
+          "p99": 3303.273
+        }
+      }
+    ]
+  },
+  "2": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "identify",
+        "requests": 200,
+        "wall_seconds": 321.239,
+        "requests_per_second": 0.623,
+        "outcomes": {
+          "http_504": 47,
+          "match": 153
+        },
+        "request_ms": {
+          "p50": 585.899,
+          "p95": 4359.658,
+          "p99": 4749.903
+        },
+        "decision_request_ms": {
+          "p50": 415.89,
+          "p95": 2765.88,
+          "p99": 3682.737
+        }
+      }
+    ]
+  },
+  "3": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "identify",
+        "requests": 200,
+        "wall_seconds": 64.211,
+        "requests_per_second": 3.115,
+        "outcomes": {
+          "match": 200
+        },
+        "request_ms": {
+          "p50": 289.491,
+          "p95": 515.175,
+          "p99": 615.414
+        },
+        "decision_request_ms": {
+          "p50": 289.491,
+          "p95": 515.175,
+          "p99": 615.414
+        }
+      }
+    ]
+  },
+  "4": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "identify",
+        "requests": 200,
+        "wall_seconds": 57.328,
+        "requests_per_second": 3.489,
+        "outcomes": {
+          "match": 200
+        },
+        "request_ms": {
+          "p50": 265.457,
+          "p95": 350.859,
+          "p99": 652.245
+        },
+        "decision_request_ms": {
+          "p50": 265.457,
+          "p95": 350.859,
+          "p99": 652.245
+        }
+      }
+    ]
+  },
+  "5": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "identify",
+        "requests": 200,
+        "wall_seconds": 54.012,
+        "requests_per_second": 3.703,
+        "outcomes": {
+          "match": 200
+        },
+        "request_ms": {
+          "p50": 260.849,
+          "p95": 318.353,
+          "p99": 357.982
+        },
+        "decision_request_ms": {
+          "p50": 260.849,
+          "p95": 318.353,
+          "p99": 357.982
+        }
+      }
+    ]
+  },
+  "all": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 10,
+    "modes": [
+      {
+        "mode": "search",
+        "requests": 60,
+        "wall_seconds": 15.544,
+        "requests_per_second": 3.86,
+        "outcomes": {
+          "results": 60
+        },
+        "request_ms": {
+          "p50": 255.648,
+          "p95": 288.105,
+          "p99": 328.841
+        },
+        "decision_request_ms": {
+          "p50": 255.648,
+          "p95": 288.105,
+          "p99": 328.841
+        }
+      },
+      {
+        "mode": "identify",
+        "requests": 60,
+        "wall_seconds": 15.878,
+        "requests_per_second": 3.779,
+        "outcomes": {
+          "match": 60
+        },
+        "request_ms": {
+          "p50": 261.441,
+          "p95": 277.697,
+          "p99": 344.196
+        },
+        "decision_request_ms": {
+          "p50": 261.441,
+          "p95": 277.697,
+          "p99": 344.196
+        }
+      },
+      {
+        "mode": "verify",
+        "requests": 60,
+        "wall_seconds": 16.082,
+        "requests_per_second": 3.731,
+        "outcomes": {
+          "face_match": 60
+        },
+        "request_ms": {
+          "p50": 264.54,
+          "p95": 277.46,
+          "p99": 350.733
+        },
+        "decision_request_ms": {
+          "p50": 264.54,
+          "p95": 277.46,
+          "p99": 350.733
+        }
+      }
+    ]
+  },
+  "c2": {
+    "fixture_count": 3,
+    "concurrency": 2,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "identify",
+        "requests": 200,
+        "wall_seconds": 54.139,
+        "requests_per_second": 3.694,
+        "outcomes": {
+          "match": 200
+        },
+        "request_ms": {
+          "p50": 536.984,
+          "p95": 600.375,
+          "p99": 622.003
+        },
+        "decision_request_ms": {
+          "p50": 536.984,
+          "p95": 600.375,
+          "p99": 622.003
+        }
+      }
+    ]
+  },
+  "c4": {
+    "fixture_count": 3,
+    "concurrency": 4,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "identify",
+        "requests": 200,
+        "wall_seconds": 0.595,
+        "requests_per_second": 336.17,
+        "outcomes": {
+          "http_429": 198,
+          "match": 2
+        },
+        "request_ms": {
+          "p50": 1.346,
+          "p95": 2.004,
+          "p99": 5.592
+        },
+        "decision_request_ms": {
+          "p50": 303.889,
+          "p95": 594.467,
+          "p99": 594.467
+        }
+      }
+    ]
+  },
+  "search-1": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "search",
+        "requests": 200,
+        "wall_seconds": 57.583,
+        "requests_per_second": 3.473,
+        "outcomes": {
+          "results": 200
+        },
+        "request_ms": {
+          "p50": 270.689,
+          "p95": 363.103,
+          "p99": 445.761
+        },
+        "decision_request_ms": {
+          "p50": 270.689,
+          "p95": 363.103,
+          "p99": 445.761
+        }
+      }
+    ]
+  },
+  "search-2": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "search",
+        "requests": 200,
+        "wall_seconds": 54.757,
+        "requests_per_second": 3.652,
+        "outcomes": {
+          "results": 200
+        },
+        "request_ms": {
+          "p50": 269.462,
+          "p95": 287.218,
+          "p99": 385.817
+        },
+        "decision_request_ms": {
+          "p50": 269.462,
+          "p95": 287.218,
+          "p99": 385.817
+        }
+      }
+    ]
+  },
+  "search-3": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "search",
+        "requests": 200,
+        "wall_seconds": 51.877,
+        "requests_per_second": 3.855,
+        "outcomes": {
+          "results": 200
+        },
+        "request_ms": {
+          "p50": 257.353,
+          "p95": 273.878,
+          "p99": 290.289
+        },
+        "decision_request_ms": {
+          "p50": 257.353,
+          "p95": 273.878,
+          "p99": 290.289
+        }
+      }
+    ]
+  },
+  "verify-1": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "verify",
+        "requests": 200,
+        "wall_seconds": 58.446,
+        "requests_per_second": 3.422,
+        "outcomes": {
+          "face_match": 200
+        },
+        "request_ms": {
+          "p50": 277.729,
+          "p95": 370.584,
+          "p99": 439.691
+        },
+        "decision_request_ms": {
+          "p50": 277.729,
+          "p95": 370.584,
+          "p99": 439.691
+        }
+      }
+    ]
+  },
+  "verify-2": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "verify",
+        "requests": 200,
+        "wall_seconds": 56.604,
+        "requests_per_second": 3.533,
+        "outcomes": {
+          "face_match": 200
+        },
+        "request_ms": {
+          "p50": 275.552,
+          "p95": 327.642,
+          "p99": 391.116
+        },
+        "decision_request_ms": {
+          "p50": 275.552,
+          "p95": 327.642,
+          "p99": 391.116
+        }
+      }
+    ]
+  },
+  "verify-3": {
+    "fixture_count": 3,
+    "concurrency": 1,
+    "warmup_requests_per_mode": 20,
+    "modes": [
+      {
+        "mode": "verify",
+        "requests": 200,
+        "wall_seconds": 53.832,
+        "requests_per_second": 3.715,
+        "outcomes": {
+          "face_match": 200
+        },
+        "request_ms": {
+          "p50": 265.815,
+          "p95": 298.742,
+          "p99": 364.916
+        },
+        "decision_request_ms": {
+          "p50": 265.815,
+          "p95": 298.742,
+          "p99": 364.916
+        }
+      }
+    ]
+  }
+}

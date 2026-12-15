@@ -1,15 +1,15 @@
 # HTTP API contract v1
 
-This is the proposed contract between the UI and backend. At Milestone 1, generate OpenAPI from the backend DTOs, validate the examples below, and generate TypeScript types for the UI. Keep ORM models on the server.
+The backend exports the [OpenAPI document](../backend/openapi.json) from its route definitions and response schemas. The UI uses [generated TypeScript types](../ui/src/generated.ts). See [schema regeneration](../backend/README.md#checks).
 
 ## Conventions
 
 - The API prefix is `/api/v1`. Both health endpoints are outside this prefix. Use the UI proxy to keep requests on the same origin and bind to loopback only. Validate the Host and browser Origin against allowlists and keep CORS restricted.
 - All data endpoints require `Authorization: Bearer <local token>`. Generate a random token for each installation and configure it as a backend secret. The operator enters it manually in the UI, which holds it in memory. Keep it out of the bundle, URLs, localStorage, logs, and screenshots of logs. This setup is for one operator on the test machine.
 - Use UUIDs for IDs, RFC 3339 UTC timestamps, and UTF‑8. JSON fields use snake_case. Send `Cache-Control: no-store` for data, error, and image responses. Every response carries a server-issued `X-Request-Id`. Reject unknown fields and repeated singleton fields. Fields are required unless marked optional. Keep embeddings on the server.
-- Requests with images use `multipart/form-data`. Send image lists as repeated parts with the same field name, in selection order. Reject URLs, file paths, and base64 strings. Check the file signature and decoder result, ignore the filename, and reject animated images. Enforce concurrency limits at the proxy, streaming reader, and decoder. [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html).
+- Requests with images use `multipart/form-data`. Send image lists as repeated parts with the same field name, in selection order. Reject URLs, file paths, and base64 strings. Check the file signature and decoder result, ignore the filename, and reject animated images. The backend admits up to two multipart requests before parsing and sends one job at a time to the GPU. [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html).
 - Enrollment images must be JPEG or PNG. Each file is limited to 5 MiB, 12 megapixels, and 6,000 px on the longer side. A batch may contain up to 5 images totaling 25 MiB of image data. Webcam requests contain exactly 3 JPEGs, each at most 1 MiB and 1280 px on the longer side. The corresponding request body limits are 6 MiB for inspection, 26 MiB for saving, and 4 MiB for search, including multipart overhead.
-- Use bounded in-memory buffers. Disable request body logging at the proxy, in APM, and in access logs. Check whether the multipart library automatically writes temporary files to disk.
+- The multipart reader counts streamed bytes and keeps its in-memory limit above the maximum permitted body. The worker allows 15 seconds for upload parsing, then 4 seconds for inspection or a webcam decision and 12 seconds for a write. Disable request body logging at the proxy, in APM and in access logs.
 
 ## Endpoints
 
@@ -30,7 +30,7 @@ This is the proposed contract between the UI and backend. At Milestone 1, genera
 | `POST /identify` | Same input as Search | 200 with one candidate, an unknown result, an empty-gallery result, or a retry response |
 | `POST /verify` | Same input as Search plus `person_id`, the UUID of one profile chosen in advance | 200 with a match decision or a retry response. A UUID with no matching profile returns 404. |
 
-The example below shows `GET /gallery` after decision policies have been configured. For each mode in `modes`, `empty` means the gallery is empty, `unavailable` means the pipeline failed, `uncalibrated` means the policy is missing or outside its validated scope, and `ready` means the mode is available. Report the infrastructure failure first if the gallery cannot be read. `policy_id` is null when no policy applies.
+The example below shows `GET /gallery` after decision policies have been configured. For each mode in `modes`, `empty` means the gallery is empty, `unavailable` means the pipeline failed, `uncalibrated` means the policy is missing or outside its validated scope, and `ready` means the mode is available. Report the infrastructure failure first if the gallery cannot be read. `policy_id` and `policy_kind` are null when no policy applies. A ready mode reports `experimental` or `calibrated` in `policy_kind`.
 
 ```json
 {
@@ -40,9 +40,9 @@ The example below shows `GET /gallery` after decision policies have been configu
   "max_photos_per_person": 5,
   "pipeline_id": "retina-r50-arc-ir100-v1",
   "modes": {
-    "search": {"state":"ready","policy_id":"search-v1"},
-    "identify": {"state":"ready","policy_id":"office-v1"},
-    "verify": {"state":"ready","policy_id":"enrollment-v1"}
+    "search": {"state":"ready","policy_kind":"experimental","policy_id":"search-v1"},
+    "identify": {"state":"ready","policy_kind":"experimental","policy_id":"office-v1"},
+    "verify": {"state":"ready","policy_kind":"experimental","policy_id":"enrollment-v1"}
   }
 }
 ```

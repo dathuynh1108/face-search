@@ -1,17 +1,17 @@
 # Face Search
 
-A webcam pilot for searching an enrolled gallery, identifying a visitor at an office entrance, and checking whether someone matches a claimed account.
+A local, supervised webcam pilot for an office gallery. Sign in, choose **Add photos**, check one to five reference images, and confirm that they show the same person. A successful save makes that profile searchable on the next capture.
 
-**[Read the illustrated technical report](docs/pipeline.pdf)** · [LaTeX source](docs/pipeline.tex) · [Implementation specification](docs/README.md) · [Research guide](docs/research/README.md)
+**[Run the pilot on MPS or CUDA](docs/running-cuda.md)** · [Measurements](docs/benchmarks.md) · [Technical report](docs/pipeline.pdf) · [LaTeX](docs/pipeline.tex) · [Specification](docs/README.md) · [Research](docs/research/README.md)
 
 | Mode | Question | Result |
 | --- | --- | --- |
-| Search · 1:N | Who looks similar? | Up to three distinct profiles for an operator to review |
-| Identify · 1:N | Is this visitor in the gallery? | One suggested identity or an unknown result |
-| Verify · 1:1 | Does this person match the claimed account? | A comparison against that profile alone |
+| Find candidates · 1:N | Who looks similar? | Up to three distinct profiles for an operator to review |
+| Identify · 1:N | Is this visitor in the gallery? | One suggested identity, an unknown result or a request to try again |
+| Verify · 1:1 | Does this person match the claimed account? | A decision against the selected profile alone |
 
-**RetinaFace** finds the face and five landmarks. A similarity transform aligns it to a 112×112 crop. **iResNet-100 trained with ArcFace** produces a 512-dimensional embedding. The backend compares embeddings on Apple MPS or NVIDIA CUDA. PostgreSQL with pgvector stores the enrolled gallery.
+The [React UI](ui/README.md) previews video locally. Each attempt sends three JPEGs to the [FastAPI backend](backend/README.md), which runs both networks. **RetinaFace ResNet-50** detects the face and five landmarks. A similarity transform aligns a 112×112 crop. **iResNet-100 trained with ArcFace** produces a 512-dimensional vector. The backend normalizes the vector and performs exact cosine comparisons on MPS or CUDA. PostgreSQL with pgvector stores the enrolled crops and vectors.
 
-The monorepo defines two application services. The [web UI](ui/README.md) captures video and lets an operator **Add photos** to a new or existing profile. The [backend](backend/README.md) hosts the API and both models in one process.
+An operator can delete any profile. Profiles expire after 30 days. The pilot discards query frames and does not record video. Protect the database volume and operator code. Use only data approved for the experiment.
 
-This is the planning release. It includes research, contracts, an evaluation plan and [synthetic MPS checks](docs/gpu.md). The applications, model weights, recognition benchmarks and CUDA deployment are still to come. A suggested match cannot authorize entry or complete eKYC.
+The [published weights](docs/checkpoints.md) and experimental thresholds are for supervised research. The demo lacks liveness, capture integrity and identity-document validation. A suggestion cannot grant entry or complete eKYC. See the [evaluation plan](docs/validation.md) before considering real-world use.

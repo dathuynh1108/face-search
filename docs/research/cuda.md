@@ -1,6 +1,6 @@
 # CUDA inference and GPU staging
 
-The proposed configuration, dated December 15, 2026, runs **RetinaFace ResNet-50 and ArcFace iResNet100 in PyTorch on the same NVIDIA GPU**. FastAPI loads both models once per worker and shares the pipeline across registration, 1:1 verification, and 1:N identification. The baseline uses one worker per GPU, FP32, batch size 1 for a registration image, and batch size 3 for a webcam clip. GPU execution and performance remain unverified. [FastAPI lifespan](https://fastapi.tiangolo.com/advanced/lifespan/).
+The proposed configuration, dated December 15, 2026, runs **RetinaFace ResNet-50 and ArcFace iResNet100 in PyTorch on the same NVIDIA GPU**. FastAPI loads both models once per worker and shares the pipeline across registration, 1:1 verification, and 1:N identification. The baseline uses one worker per GPU, FP32, batch size 1 for a registration image, and batch size 3 for a webcam clip. See the separate [implementation measurements](../benchmarks.md) for the tested configurations. [FastAPI lifespan](https://fastapi.tiangolo.com/advanced/lifespan/).
 
 ## CUDA environment
 

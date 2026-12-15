@@ -1,6 +1,6 @@
 # Research and technical decisions
 
-Reviewed on December 15, 2026. The figures below come from the authors or model publishers. The pilot hardware has yet to be benchmarked.
+Reviewed on December 15, 2026. The figures below come from the authors or model publishers. See the separate [pilot measurements](benchmarks.md) and [checkpoint provenance](checkpoints.md).
 
 **Use RetinaFace ResNet-50, ArcFace iResNet-100, and exact pgvector search as the GPU baseline.** Run native PyTorch on Apple Silicon with MPS and on NVIDIA hardware with CUDA. Use the same face alignment and 512-dimensional embedding format on both. Compare against SCRFD with five landmarks, AdaFace, and LVFace to test specific hypotheses. Evaluate both 1:N identification and 1:1 verification on the same data and hardware, with comparable false-positive rates within each task.
 
