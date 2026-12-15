@@ -17,6 +17,7 @@ We used 20 warm-ups for each input type, then three runs of 60 single-photo atte
 
 The Apple M1 Pro had 16 GiB unified memory and ran macOS 27.3 arm64, Python 3.12.0, PyTorch 2.11.0 and torchvision 0.26.0. MPS fallback was disabled. Loading and startup warm-up took 3.02 s after imports. The encoder accepted all 180 reference inputs and 1,800 query frames. [MPS run data](results/vision-mps.json).
 
+**CUDA is unmeasured.** On 15 December, the first Vast.ai instance was released during a key-attachment check when the controller could not parse the CLI response. The next three confirmed instances did not provide a usable shell before their provisioning deadlines, including an attempt with the provider's prebuilt PyTorch image. No code, images or checkpoints were transferred. All four instances were deleted and the account inventory was checked. Use the same benchmark on a ready CUDA host before comparing hardware. The NVIDIA image definition and CUDA-specific tests do not constitute a hardware result.
 
 As a separate check, we took the minimum cosine across each row's three queries against each of the four references. On MPS, all four rows ranked their own reference first. The smallest genuine score was 0.660582 and the largest different-row score was 0.265175. These observations do not justify a decision threshold.
 
