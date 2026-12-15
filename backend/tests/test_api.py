@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from face_search import calibration
+from face_search.domain import ENCODER, PIPELINE_ID, Encoder
 from face_search.main import create_app
 from face_search.service import Service
 from face_search.settings import Settings
@@ -125,10 +126,15 @@ def test_no_cpu_fallback(monkeypatch, device, fallback):
         Settings.from_env()
 
 
-def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch):
+@pytest.mark.parametrize("reference_row", [0, 1])
+def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch, reference_row):
     if not (models := os.getenv("FACE_TEST_MODELS")):
         pytest.skip("Set FACE_TEST_MODELS and FACE_TEST_DEVICE to run the trained GPU pipeline")
     device = os.environ["FACE_TEST_DEVICE"]
+    reference = 4 * reference_row
+    # LVFace-B ranks row 0 first but its weakest frame scores ~0.415.
+    # Keep the same experimental cutoffs for both encoders and test the abstention.
+    accepted = not (ENCODER is Encoder.LVFACE_B and reference_row == 0)
     policy = tmp_path / "policy.json"
     monkeypatch.setattr(
         "sys.argv",
@@ -175,15 +181,18 @@ def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch):
             return response.json()
 
         assert client.get("/health/ready").json() == {"status": "ready"}
+        assert client.get(API + "/gallery").json()["pipeline_id"] == PIPELINE_ID
         assert compare("identify", 0) == {"status": "empty"}
-        inspect = client.post(API + "/photos/inspect", files={"image": jpeg(0)}, data=CONFIRM)
+        inspect = client.post(
+            API + "/photos/inspect", files={"image": jpeg(reference)}, data=CONFIRM
+        )
         assert len(inspect.json()["box"]) == 4
         data = {**ENROLL, "display_name": "Synthetic A"}
         headers = {"Idempotency-Key": str(uuid4())}
 
         def enroll():
             return client.post(
-                API + "/people", files={"photos": jpeg(0)}, data=data, headers=headers
+                API + "/people", files={"photos": jpeg(reference)}, data=data, headers=headers
             )
 
         created = enroll()
@@ -194,13 +203,18 @@ def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch):
         cover = profile + "/photos/" + created.json()["added_photo_ids"][0]
         portrait = client.get(cover)
         assert portrait.headers["content-type"] == "image/jpeg"
-        assert portrait.content != jpeg(0)[1]
+        assert portrait.content != jpeg(reference)[1]
         assert client.delete(cover).json()["error"]["code"] == "LAST_PHOTO"
-        assert compare("identify", 0)["candidate"]["person_id"] == person
+        decision = compare("identify", reference_row)
+        if accepted:
+            assert decision["candidate"]["person_id"] == person
+        else:
+            assert decision == {"status": "unknown"}
         assert compare("identify", 3) == {"status": "unknown"}
-        assert compare("search", 0)["candidates"][0]["person_id"] == person
+        assert compare("search", reference_row)["candidates"][0]["person_id"] == person
         assert compare("search", 3)["candidates"] == []
-        for row, expected in ((0, "face_match"), (3, "no_match")):
+        genuine = "face_match" if accepted else "no_match"
+        for row, expected in ((reference_row, genuine), (3, "no_match")):
             assert compare("verify", row, person_id=person) == {
                 "status": expected,
                 "accepted_frames": 3,
@@ -209,10 +223,11 @@ def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch):
             live.send_json({"token": settings.token, "consent_confirmed": True, "mode": "identify"})
             assert live.receive_json() == {"ready": True}
             for i in (1, 2, 3):
-                live.send_bytes(jpeg(i)[1])
+                live.send_bytes(jpeg(reference + i)[1])
                 face = live.receive_json()["faces"][0]
-                assert face["status"] == ("match" if i == 3 else "checking")
-                if i == 3:
+                outcome = "match" if accepted else "unknown"
+                assert face["status"] == (outcome if i == 3 else "checking")
+                if i == 3 and accepted:
                     assert face["candidate"]["person_id"] == person
                 else:
                     assert face["candidate"] is None
@@ -234,7 +249,7 @@ def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch):
 
         added = client.post(
             profile + "/photos",
-            files={"photos": jpeg(1)},
+            files={"photos": jpeg(reference + 1)},
             data=ENROLL,
             headers={"Idempotency-Key": str(uuid4())},
         )

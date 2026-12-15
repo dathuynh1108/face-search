@@ -3,7 +3,7 @@ import math
 import pytest
 import torch
 
-from face_search.networks import IResNet100, RetinaFace
+from face_search.networks import IResNet100, LVFaceB, RetinaFace
 
 
 @pytest.fixture(params=["mps", "cuda"])
@@ -55,8 +55,22 @@ def test_iresnet100_checkpoint_schema() -> None:
     assert state["features.running_var"].shape == (512,)
 
 
-@pytest.mark.parametrize("network_type", [RetinaFace, IResNet100])
-def test_networks_reject_cpu_inference(network_type: type[RetinaFace] | type[IResNet100]) -> None:
+def test_lvface_b_checkpoint_schema() -> None:
+    with torch.device("meta"):
+        model = LVFaceB()
+        state = model.state_dict()
+    assert len(state) == 282
+    assert len(model.blocks) == 24
+    assert state["patch_embed.proj.weight"].shape == (512, 3, 9, 9)
+    assert state["pos_embed"].shape == (1, 144, 512)
+    assert state["mask_token"].shape == (1, 1, 512)
+    assert state["blocks.23.attn.qkv.weight"].shape == (1536, 512)
+    assert state["blocks.0.mlp.fc1.weight"].shape == (2048, 512)
+    assert state["feature.0.weight"].shape == (512, 144 * 512)
+
+
+@pytest.mark.parametrize("network_type", [RetinaFace, IResNet100, LVFaceB])
+def test_networks_reject_cpu_inference(network_type: type[torch.nn.Module]) -> None:
     with torch.device("meta"):
         network = network_type()
     images = torch.zeros(1, 3, network.image_size, network.image_size)
@@ -134,8 +148,9 @@ def test_retinaface_decodes_anchor_order_and_regression_on_gpu(gpu_device: torch
     )
 
 
-def test_iresnet100_randomized_forward_on_gpu(gpu_device: torch.device) -> None:
-    model = IResNet100().eval().to(gpu_device)
+@pytest.mark.parametrize("encoder", [IResNet100, LVFaceB])
+def test_encoder_randomized_forward_on_gpu(gpu_device: torch.device, encoder) -> None:
+    model = encoder().eval().to(gpu_device)
     images = torch.rand(2, 3, 112, 112, device=gpu_device) * 2 - 1
 
     with torch.inference_mode():

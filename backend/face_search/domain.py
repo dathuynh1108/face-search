@@ -15,13 +15,16 @@ if TYPE_CHECKING:
 class Encoder(StrEnum):
     ARCFACE = "arcface"
     AURAFACE = "auraface"
+    LVFACE_B = "lvface-b"
 
 
 ENCODER = Encoder(os.environ.get("FACE_ENCODER", "arcface"))
-PIPELINE_ID = {
+PIPELINE_IDS = {
     Encoder.ARCFACE: "retina-r50-arc-ir100-v1",
     Encoder.AURAFACE: "retina-r50-aura-ir100-v1",
-}[ENCODER]
+    Encoder.LVFACE_B: "retina-r50-lvface-b-glint360k-v1",
+}
+PIPELINE_ID = PIPELINE_IDS[ENCODER]
 CONSENT_VERSION = "pilot-v1"
 MAX_PEOPLE = 1_000
 MAX_PHOTOS = 5

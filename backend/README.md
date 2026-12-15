@@ -8,7 +8,7 @@ FastAPI and PyTorch run in one Python 3.12 worker per GPU. Use native Apple Sili
 | --- | --- |
 | [main.py](face_search/main.py), [uploads.py](face_search/uploads.py) | Operator access, origin checks and bounded multipart handling |
 | [service.py](face_search/service.py) | One running and one waiting upload, request deadlines and cache invalidation |
-| [networks.py](face_search/networks.py), [artifacts.py](face_search/artifacts.py) | RetinaFace R50, iResNet-100, strict loading and warm-up |
+| [networks.py](face_search/networks.py), [artifacts.py](face_search/artifacts.py) | RetinaFace R50, iResNet-100 or [LVFace-B](../docs/lvface.md), strict loading and warm-up |
 | [vision.py](face_search/vision.py) | Decode, letterbox, face selection, five-point alignment, quality checks and normalized embeddings |
 | [matching.py](face_search/matching.py), [calibration.py](face_search/calibration.py) | Exact matching and separate operating points for each mode |
 | [store.py](face_search/store.py), [migrations](migrations/) | Atomic writes, idempotency, expiry, deletion, revisions and the SQL scoring reference |

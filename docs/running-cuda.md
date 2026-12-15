@@ -2,6 +2,8 @@
 
 The CUDA profile runs PostgreSQL 16 with pgvector and one FastAPI worker on a Linux amd64 NVIDIA host. Both RetinaFace and ArcFace run on the selected GPU. Use an NVIDIA driver of at least **570.124.06**, Docker Compose, and NVIDIA Container Toolkit. The backend image pins the PyTorch CUDA 12.8.1 base by digest and installs from `backend/uv.lock`. [CUDA versions and verification](research/cuda.md), [Docker GPU support](https://docs.docker.com/compose/how-tos/gpu-support/).
 
+For the optional Vision Transformer experiment, follow the [LVFace-B setup](lvface.md) in a separate Compose project. The steps below use the default ArcFace bundle.
+
 ## Configure secrets and artifacts
 
 From the repository root, create the ignored `.env` once. This command writes four independently generated 32-byte hex values without echoing them or replacing an existing file. Keep the database password URL-safe because Compose puts it into the backend's database URL. Postgres reads this password when it initializes a new volume.

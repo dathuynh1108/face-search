@@ -1,7 +1,7 @@
 """Prepare checksum-pinned RetinaFace and the encoder selected by FACE_ENCODER.
 
 Run from backend/ with uv run --locked. Add --group conversion for a fresh
-AuraFace conversion. The default ArcFace checkpoint requires --research-only.
+AuraFace conversion. ArcFace and LVFace-B require --research-only.
 """
 
 from __future__ import annotations
@@ -29,6 +29,10 @@ _DETECTOR_URL = (
 _ARCFACE_URL = (
     "https://huggingface.co/AIRI-Institute/HairFastGAN/resolve/47855f8ea72b02294649385211a1ae1fd7dcb58e/"
     "pretrained_models/ArcFace/backbone_r100.pth"
+)
+_LVFACE_B_URL = (
+    "https://huggingface.co/bytedance-research/LVFace/resolve/"
+    "b12702ab1f5c721748e054a66dc90e1edd1f0724/LVFace-B_Glint360K/LVFace-B_Glint360K.pt"
 )
 
 
@@ -74,12 +78,23 @@ def _download(checkpoint: Checkpoint, directory: Path, *, url: str, size: int) -
 
 
 def prepare(output: Path, device_name: str, *, research_only: bool) -> dict:
-    from face_search.artifacts import ARCFACE, AURAFACE, DETECTOR, Checkpoint, checked_device
+    from face_search.artifacts import (
+        ARCFACE,
+        AURAFACE,
+        DETECTOR,
+        LVFACE_B,
+        Checkpoint,
+        checked_device,
+    )
     from face_search.artifacts import manifest as artifact_manifest
     from face_search.domain import ENCODER, PIPELINE_ID, Encoder
 
-    if ENCODER is Encoder.ARCFACE and not research_only:
-        raise ValueError("ArcFace requires --research-only to accept its non-commercial license")
+    if ENCODER in (Encoder.ARCFACE, Encoder.LVFACE_B) and not research_only:
+        raise ValueError(f"{ENCODER} requires --research-only for non-commercial research")
+    bundle = artifact_manifest(PIPELINE_ID)
+    existing = output / "manifest.json"
+    if existing.exists() and json.loads(existing.read_bytes()) != bundle:
+        raise ValueError("Use a separate output directory for each model bundle")
     if device_name == "mps" and os.getenv("PYTORCH_ENABLE_MPS_FALLBACK", "0") != "0":
         raise ValueError("Disable PYTORCH_ENABLE_MPS_FALLBACK before preparing models on MPS")
     device = checked_device(device_name)
@@ -91,6 +106,8 @@ def prepare(output: Path, device_name: str, *, research_only: bool) -> dict:
     _download(DETECTOR, output, url=_DETECTOR_URL, size=109_497_761)
     if ENCODER is Encoder.ARCFACE:
         _download(ARCFACE, output, url=_ARCFACE_URL, size=261_223_796)
+    elif ENCODER is Encoder.LVFACE_B:
+        _download(LVFACE_B, output, url=_LVFACE_B_URL, size=455_445_494)
 
     with TemporaryDirectory(dir=output, prefix=".prepare-") as temporary:
         staging = Path(temporary)
@@ -107,10 +124,13 @@ def prepare(output: Path, device_name: str, *, research_only: bool) -> dict:
             report = converted.with_suffix(".provenance.json")
             report.replace(output / report.name)
 
-        bundle = artifact_manifest(PIPELINE_ID)
         manifest = staging / "manifest.json"
         manifest.write_text(json.dumps(bundle, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        manifest.replace(output / manifest.name)
+        try:
+            os.link(manifest, existing)
+        except FileExistsError:
+            if json.loads(existing.read_bytes()) != bundle:
+                raise ValueError("Another preparation published a different model bundle") from None
     return bundle
 
 
@@ -119,7 +139,7 @@ def main() -> None:
     parser.add_argument("--device", choices=("mps", "cuda:0"), required=True)
     parser.add_argument("--output", type=Path, default=_REPOSITORY / ".local" / "models")
     parser.add_argument(
-        "--research-only", action="store_true", help="Accept ArcFace research terms"
+        "--research-only", action="store_true", help="Use ArcFace or LVFace-B for research only"
     )
     args = parser.parse_args()
 

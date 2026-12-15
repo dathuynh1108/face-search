@@ -27,6 +27,7 @@ services:
         condition: service_healthy
     environment:
       FACE_DEVICE: "cuda:0"
+      FACE_ENCODER: "${FACE_ENCODER:-arcface}"
       FACE_DATABASE_URL: "postgresql://face_runtime:${FACE_DB_PASSWORD:?Set FACE_DB_PASSWORD in .env}@db:5432/face_search"
       FACE_TOKEN: "${FACE_TOKEN:-}"
       FACE_MAC_KEY: "${FACE_MAC_KEY:-}"
@@ -37,13 +38,13 @@ services:
       - "127.0.0.1:8100:8100"
     volumes:
       - type: bind
-        source: ./.local/models
+        source: ${FACE_BUNDLE_DIR:-./.local}/models
         target: /models
         read_only: true
         bind:
           create_host_path: false
       - type: bind
-        source: ./.local/policies
+        source: ${FACE_BUNDLE_DIR:-./.local}/policies
         target: /policies
         read_only: true
         bind:

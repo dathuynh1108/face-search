@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC
 from hashlib import sha256
+from pathlib import Path
 from threading import Barrier
 from uuid import uuid4
 
@@ -35,6 +36,16 @@ def assert_problem(expected: Code, callback, *args, **kwargs) -> Problem:
         callback(*args, **kwargs)
     assert caught.value.code == expected
     return caught.value
+
+
+def test_lvface_setup_rejects_an_existing_gallery(db):
+    store, connect = db
+    create(store, "Existing", "photo")
+    migration = Path(__file__).parents[1] / "migrations" / "optional" / "lvface_b.sql"
+    with connect() as conn, pytest.raises(psycopg.errors.RaiseException, match="unused gallery"):
+        conn.execute(migration.read_text())
+    store.check()
+    assert store.counts() == (1, 1)
 
 
 def test_registration_replay_and_scoped_reads(db):

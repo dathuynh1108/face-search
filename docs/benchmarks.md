@@ -1,6 +1,6 @@
 # GPU pilot measurements
 
-15 December 2026 · [Run the pilot](running-cuda.md) · [Pinned weights](checkpoints.md) · [Evaluation protocol](validation.md)
+15 December 2026 · [Run the pilot](running-cuda.md) · [Pinned weights](checkpoints.md) · [Evaluation protocol](validation.md) · [LVFace-B comparison](lvface.md#what-we-measured)
 
 The measurements below use the trained RetinaFace ResNet-50 and ArcFace iResNet-100 checkpoints in FP32. All four people in the [16-image fixture](../backend/tests/fixtures/synthetic/) are fictional. Each row has a reference and three query views. Repeated attempts measure system performance. The fixture is too small and too correlated to estimate false matches or missed identifications.
 

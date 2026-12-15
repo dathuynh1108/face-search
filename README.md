@@ -2,6 +2,8 @@
 
 A local, supervised webcam pilot for an office gallery. Sign in, choose **Add photos**, check one to five reference images, and confirm that they show the same person. A successful save makes that profile searchable on the next capture.
 
+**[Try LVFace-B on MPS or CUDA](docs/lvface.md)** with `FACE_ENCODER=lvface-b`. This option replaces the recognition backbone with ByteDance's pretrained Vision Transformer. It uses a separate gallery and policy. ArcFace remains the default when the variable is unset.
+
 **[Run the pilot on MPS or CUDA](docs/running-cuda.md)** · [Measurements](docs/benchmarks.md) · [Technical report](docs/pipeline.pdf) · [LaTeX](docs/pipeline.tex) · [Specification](docs/README.md) · [Research](docs/research/README.md)
 
 | Mode | Question | Result |

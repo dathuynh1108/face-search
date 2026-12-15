@@ -44,7 +44,7 @@ function names(form: FormData, field: string) {
 
 type Mode = 'identify' | 'search' | 'verify';
 
-export async function mockApi(page: Page, { empty = false } = {}) {
+export async function mockApi(page: Page, { empty = false, pipeline = 'retina-r50-arc-ir100-v1' } = {}) {
   // These geometric images contain no portraits. The mock implements the HTTP
   // shapes in docs/api.md, including a multiple-faces inspection error.
   const [jpeg, ...pngs] = await Promise.all([
@@ -76,7 +76,7 @@ export async function mockApi(page: Page, { empty = false } = {}) {
       photo_count: [...people.values()].reduce((sum, entry) => sum + entry.photo_count, 0),
       max_people: 1000,
       max_photos_per_person: 5,
-      pipeline_id: 'retina-r50-arc-ir100-v1',
+      pipeline_id: pipeline,
       modes: {
         identify: { state, policy_kind: 'experimental', policy_id: 'fixture-identify' },
         search: { state, policy_kind: 'experimental', policy_id: 'fixture-search' },

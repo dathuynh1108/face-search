@@ -3,6 +3,7 @@
 Architecture and checkpoint schema references
 https://github.com/biubug6/Pytorch_Retinaface
 https://github.com/deepinsight/insightface/tree/master/recognition/arcface_torch
+https://github.com/bytedance/LVFace/tree/80bd20c8bb78e56eb708941180d800a27c396a6b/backbones
 
 The public inference contract uses FP32 MPS or CUDA tensors.
 """
@@ -227,3 +228,70 @@ class IResNet100(nn.Module):
             features = self.layer4(features)
             projected = self.fc(self.bn2(features).flatten(1))
             return self.features(projected)
+
+
+class _LVAttention(nn.Module):
+    """Eight heads, each with 64 channels. Keep the checkpoint's fused QKV matrix."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.qkv = nn.Linear(512, 3 * 512, bias=False)
+        self.proj = nn.Linear(512, 512)
+
+    def forward(self, tokens: Tensor) -> Tensor:
+        qkv = self.qkv(tokens).unflatten(-1, (3, 8, 64)).permute(2, 0, 3, 1, 4)
+        q, k, v = qkv.unbind(0)
+        attention = F.scaled_dot_product_attention(q, k, v)
+        return self.proj(attention.transpose(1, 2).flatten(2))
+
+
+class _LVBlock(nn.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.norm1 = nn.LayerNorm(512)
+        self.attn = _LVAttention()
+        self.norm2 = nn.LayerNorm(512)
+        self.mlp = nn.Sequential(
+            OrderedDict(
+                fc1=nn.Linear(512, 2048),
+                act=nn.ReLU6(),
+                fc2=nn.Linear(2048, 512),
+            )
+        )
+
+    def forward(self, tokens: Tensor) -> Tensor:
+        tokens = tokens + self.attn(self.norm1(tokens))
+        return tokens + self.mlp(self.norm2(tokens))
+
+
+class LVFaceB(nn.Module):
+    """Inference path of ByteDance's Glint360K ViT-B. See NOTICE-networks.md."""
+
+    image_size = 112
+    embedding_size = 512
+
+    def __init__(self) -> None:
+        super().__init__()
+        # The published stride-9 projection gives 12 × 12 patches without padding.
+        self.patch_embed = nn.Sequential(
+            OrderedDict(proj=nn.Conv2d(3, 512, kernel_size=9, stride=9))
+        )
+        self.pos_embed = nn.Parameter(torch.zeros(1, 144, 512))
+        # Present in the published state dict, used only during masked training.
+        self.register_buffer("mask_token", torch.zeros(1, 1, 512))
+        self.blocks = nn.Sequential(*(_LVBlock() for _ in range(24)))
+        self.norm = nn.LayerNorm(512)
+        self.feature = nn.Sequential(
+            nn.Linear(144 * 512, 512, bias=False),
+            nn.BatchNorm1d(512, eps=2e-5),
+            nn.Linear(512, self.embedding_size, bias=False),
+            nn.BatchNorm1d(self.embedding_size, eps=2e-5),
+        )
+
+    def forward(self, images: Tensor) -> Tensor:
+        _require_gpu_image_batch(images, self.image_size)
+        with torch.autocast(device_type=images.device.type, enabled=False):
+            tokens = self.patch_embed(images).flatten(2).transpose(1, 2)
+            tokens = self.blocks(tokens + self.pos_embed)
+            # The projection consumes every token in raster order, without a CLS token.
+            return self.feature(self.norm(tokens).flatten(1))

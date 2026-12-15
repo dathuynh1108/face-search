@@ -15,6 +15,10 @@ The publisher's original archive returned HTTP 403 during preparation. The AIRI 
 
 Run the [preparation command](running-cuda.md) explicitly. It downloads into a temporary directory, checks byte counts and SHA-256 digests and publishes a manifest for `retina-r50-arc-ir100-v1`. Startup rechecks both files against the pinned values, uses weights-only loading and validates tensor shapes and finiteness on batches of one and three. It never downloads on a request. Weights, policies, credentials and enrolled identities stay outside Git.
 
+## Optional LVFace-B comparison
+
+[LVFace-B](lvface.md) uses ByteDance's pretrained Glint360K Vision Transformer. Its 512 coordinates belong to a different feature space. Keep the model bundle, policy and database together when switching encoders. The [comparison](lvface.md#what-we-measured) includes two examples where the right person ranked first but the pilot withheld the name.
+
 ## Optional AuraFace comparison
 
 [fal's AuraFace-v1 model card](https://huggingface.co/fal/AuraFace-v1) labels its encoder Apache-2.0. This is an independent evaluation option. It has a different feature space, provenance and pipeline ID. Review the whole system and training-data rights separately before deployment.

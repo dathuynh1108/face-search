@@ -1,5 +1,6 @@
 import hashlib
 import importlib.util
+import json
 from io import BytesIO
 from pathlib import Path
 
@@ -56,14 +57,44 @@ def test_invalid_download_leaves_no_partial_file(tmp_path, monkeypatch, body, me
     assert list(tmp_path.iterdir()) == []
 
 
-def test_arcface_requires_research_acknowledgement_before_preparing(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(domain, "ENCODER", domain.Encoder.ARCFACE)
+@pytest.mark.parametrize("encoder", [domain.Encoder.ARCFACE, domain.Encoder.LVFACE_B])
+def test_research_acknowledgement_before_preparing(tmp_path, monkeypatch, encoder) -> None:
+    monkeypatch.setattr(domain, "ENCODER", encoder)
     output = tmp_path / "models"
 
     with pytest.raises(ValueError, match="--research-only"):
         prepare_models.prepare(output, "mps", research_only=False)
 
     assert not output.exists()
+
+
+def test_lvface_preparation_is_pinned_and_isolated(tmp_path, monkeypatch) -> None:
+    encoder = domain.Encoder.LVFACE_B
+    pipeline = domain.PIPELINE_IDS[encoder]
+    monkeypatch.setattr(domain, "ENCODER", encoder)
+    monkeypatch.setattr(domain, "PIPELINE_ID", pipeline)
+    monkeypatch.setattr(artifacts, "checked_device", torch.device)
+    calls = []
+
+    def record(checkpoint, directory, *, url, size):
+        calls.append((checkpoint, url, size))
+
+    monkeypatch.setattr(prepare_models, "_download", record)
+    path = tmp_path / "manifest.json"
+    arc = artifacts.manifest(domain.PIPELINE_IDS[domain.Encoder.ARCFACE])
+    path.write_text(json.dumps(arc))
+    with pytest.raises(ValueError, match="separate output directory"):
+        prepare_models.prepare(tmp_path, "mps", research_only=True)
+    assert not calls
+    assert json.loads(path.read_text()) == arc
+    path.unlink()
+    result = prepare_models.prepare(tmp_path, "mps", research_only=True)
+    assert result == json.loads(path.read_text()) == artifacts.manifest(pipeline)
+    assert calls == [
+        (artifacts.DETECTOR, prepare_models._DETECTOR_URL, 109_497_761),
+        (artifacts.LVFACE_B, prepare_models._LVFACE_B_URL, 455_445_494),
+    ]
+    assert result["encoder"]["file"] == "LVFace-B_Glint360K.pt"
 
 
 @pytest.mark.parametrize("converted", [b"expected", b"bad file"])
@@ -82,7 +113,7 @@ def test_aura_manifest_is_published_only_after_the_converted_sha_matches(
     monkeypatch.setattr(artifacts, "checked_device", torch.device)
     monkeypatch.setattr(artifacts, "DETECTOR", _checkpoint("detector.pth", b"detector"))
     monkeypatch.setattr(artifacts, "AURAFACE", _checkpoint("auraface.safetensors", b"expected"))
-    monkeypatch.setitem(artifacts.ENCODERS, "test-aura", artifacts.AURAFACE)
+    monkeypatch.setitem(artifacts.ENCODERS, "test-aura", (artifacts.AURAFACE, artifacts.IResNet100))
     monkeypatch.setattr(domain, "ENCODER", domain.Encoder.AURAFACE)
     monkeypatch.setattr(domain, "PIPELINE_ID", "test-aura")
     monkeypatch.setattr(convert_auraface, "SOURCE_SHA256", _checkpoint("", b"onnx").sha256)

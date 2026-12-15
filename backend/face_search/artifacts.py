@@ -10,8 +10,8 @@ import torch
 from safetensors.torch import load_file
 from torch import nn
 
-from .domain import PIPELINE_ID
-from .networks import IResNet100, RetinaFace
+from .domain import PIPELINE_ID, PIPELINE_IDS, Encoder
+from .networks import IResNet100, LVFaceB, RetinaFace
 from .settings import Settings
 from .vision import Vision
 
@@ -54,14 +54,21 @@ ARCFACE = Checkpoint(
 AURAFACE = Checkpoint(
     "auraface.safetensors", "6f1c30986f9df1c2a7da3b439e8bdc7d407b40ca389746ebdefbc3bf4e604c3c"
 )
-ENCODERS = {"retina-r50-arc-ir100-v1": ARCFACE, "retina-r50-aura-ir100-v1": AURAFACE}
+LVFACE_B = Checkpoint(
+    "LVFace-B_Glint360K.pt", "143ded01bf5794aafff91fcd1e3f3408bfbf6b890fc8482274f1c97a82fa7542"
+)
+ENCODERS = {
+    PIPELINE_IDS[Encoder.ARCFACE]: (ARCFACE, IResNet100),
+    PIPELINE_IDS[Encoder.AURAFACE]: (AURAFACE, IResNet100),
+    PIPELINE_IDS[Encoder.LVFACE_B]: (LVFACE_B, LVFaceB),
+}
 
 
 def manifest(pipeline_id: str) -> dict:
     return {
         "pipeline_id": pipeline_id,
         "detector": asdict(DETECTOR),
-        "encoder": asdict(ENCODERS[pipeline_id]),
+        "encoder": asdict(ENCODERS[pipeline_id][0]),
     }
 
 
@@ -81,7 +88,8 @@ def load_vision(settings: Settings) -> Vision:
     if json.loads((settings.models / "manifest.json").read_bytes()) != manifest(PIPELINE_ID):
         raise ValueError("Model manifest does not match the selected pipeline")
     detector = DETECTOR.load(settings.models, RetinaFace(), device)
-    encoder = ENCODERS[PIPELINE_ID].load(settings.models, IResNet100(), device)
+    checkpoint, backbone = ENCODERS[PIPELINE_ID]
+    encoder = checkpoint.load(settings.models, backbone(), device)
     for batch in (1, 3):
         images = torch.zeros(batch, 3, 640, 640, device=device)
         boxes, scores, points = detector(images)

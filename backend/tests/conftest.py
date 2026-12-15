@@ -8,6 +8,7 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from pydantic import SecretStr
 
+from face_search.domain import ENCODER, Encoder
 from face_search.store import Store
 
 
@@ -27,6 +28,8 @@ def isolated_dsn():
             path = Path(__file__).resolve().parent.parent / "migrations" / "001_gallery.sql"
             with psycopg.connect(isolated, autocommit=True) as migration:
                 migration.execute(path.read_text())
+                if ENCODER is Encoder.LVFACE_B:
+                    migration.execute((path.parent / "optional" / "lvface_b.sql").read_text())
 
             yield SecretStr(isolated)
         finally:

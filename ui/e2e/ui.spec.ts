@@ -28,6 +28,16 @@ async function startPreview(page: Page) {
   })).toBe(true);
 }
 
+test('LVFace trial is labeled in the camera and gallery', async ({ page }) => {
+  await mockApi(page, { empty: true, pipeline: 'retina-r50-lvface-b-glint360k-v1' });
+  await page.goto('/');
+  await signIn(page);
+  const encoder = page.getByText('LVFace-B · Vision Transformer');
+  await expect(encoder).toBeVisible();
+  await page.getByRole('button', { name: 'Photo gallery' }).click();
+  await expect(encoder).toBeVisible();
+});
+
 test('sign-in, live preview, capture, and all three modes', async ({ page, isMobile }, testInfo) => {
   const api = await mockApi(page);
   const runtimeErrors: string[] = [];
@@ -44,6 +54,7 @@ test('sign-in, live preview, capture, and all three modes', async ({ page, isMob
   const webcam = page.getByRole('region', { name: 'Webcam' });
   const result = page.getByRole('complementary', { name: 'Latest result' });
   await expect(page.getByRole('heading', { name: 'Camera search' })).toBeVisible();
+  await expect(page.getByText('LVFace-B · Vision Transformer')).toHaveCount(0);
   await expect(page.locator('vite-error-overlay')).toHaveCount(0);
   await expect(mode.getByRole('button', { name: 'Identify' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Add photos', exact: true })).toBeInViewport();
