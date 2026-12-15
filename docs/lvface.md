@@ -41,7 +41,7 @@ In a separate Chromium check, a 960 × 540 virtual camera showed two fictional a
 
 ## Run the experiment
 
-Use a new database. Re-enroll approved reference images to generate LVFace-B vectors. ArcFace and LVFace-B occupy different embedding spaces even though both have 512 coordinates. The service checks the selected manifest and gallery ID. A policy for another pipeline or device leaves matching unavailable. The UI displays **LVFace-B · Vision Transformer** after sign-in.
+Use a new database. Re-enroll approved reference images or [re-encode the stored portraits](#migrate-an-arcface-gallery) to generate LVFace-B vectors. ArcFace and LVFace-B occupy different embedding spaces even though both have 512 coordinates. The service checks the selected manifest and gallery ID. A policy for another pipeline or device leaves matching unavailable. The UI displays **LVFace-B · Vision Transformer** after sign-in.
 
 From the repository root, create the ignored `.env` once using the [setup instructions](running-cuda.md#configure-secrets-and-artifacts). The commands below assume a fresh Compose project with the pilot ports free. Stop any previous demo occupying those ports first. Keep the variables in this terminal for every step.
 
@@ -93,6 +93,22 @@ For CUDA, run `docker compose --profile cuda up --build -d --wait backend`. For 
 ```
 
 In a second terminal, run `cd ui && npm ci && npm run dev`. Open [the camera UI](http://localhost:5173), sign in and use **Add photos**. For subsequent starts, reuse the existing model bundle, policy and database. To return to ArcFace, stop the trial API, run `docker compose --profile cuda down` with the trial project selected, and start the [baseline](running-cuda.md) in a fresh shell with its original database, weights and policy. Both galleries stay separate.
+
+## Migrate an ArcFace gallery
+
+Run the [migration command](../backend/face_search/reembed.py) after initializing a fresh LVFace-B database and before accepting enrollments there. Both databases must be reachable at different addresses or through separate schemas. Keep the source API stopped during the switch. The command reads the stored 112 × 112 JPEG portraits directly. They are already aligned and have undergone JPEG compression, so the new vectors can differ from a fresh enrollment using the original uploads.
+
+Use the destination server environment, including `FACE_ENCODER=lvface-b`, `FACE_DEVICE`, `FACE_MODELS`, `FACE_DATABASE_URL`, `FACE_TOKEN` and `FACE_MAC_KEY`. Supply the original ArcFace database connection and upload key through `FACE_SOURCE_DATABASE_URL` and `FACE_SOURCE_MAC_KEY` in the migration shell only. Keep credentials out of Git and command arguments. The destination must use the original upload key to preserve duplicate checks and request retries. The command checks the two configured keys and leaves both environments unchanged.
+
+From `backend/`, run a read-only check first. It loads the pinned LVFace-B weights and compares each GPU embedding with its batched result.
+
+```sh
+uv run --locked python -m face_search.reembed
+```
+
+After checking the counts, run `uv run --locked python -m face_search.reembed --apply`. This repeats the checks, locks the gallery rows, and stops if the source changed during encoding or the target has already been used. It preserves active profile and photo IDs, consent, original expiration dates and valid retry records. It verifies the destination metadata and vectors before committing the whole copy. The source stays intact.
+
+Start the LVFace-B API and verify the profile count in **Photo gallery**. A later deletion in one gallery does not propagate to the other. Account for deletions and expiry before any rollback.
 
 ## Reproduce the comparison
 

@@ -1,4 +1,5 @@
 import os
+from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -12,8 +13,8 @@ from face_search.domain import ENCODER, Encoder
 from face_search.store import Store
 
 
-@pytest.fixture
-def isolated_dsn():
+@contextmanager
+def _gallery(encoder: Encoder):
     dsn = os.environ.get("FACE_TEST_DSN")
     if not dsn:
         pytest.skip("FACE_TEST_DSN must point to a disposable PostgreSQL test database")
@@ -28,12 +29,24 @@ def isolated_dsn():
             path = Path(__file__).resolve().parent.parent / "migrations" / "001_gallery.sql"
             with psycopg.connect(isolated, autocommit=True) as migration:
                 migration.execute(path.read_text())
-                if ENCODER is Encoder.LVFACE_B:
+                if encoder is Encoder.LVFACE_B:
                     migration.execute((path.parent / "optional" / "lvface_b.sql").read_text())
 
             yield SecretStr(isolated)
         finally:
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.fixture
+def isolated_dsn():
+    with _gallery(ENCODER) as dsn:
+        yield dsn
+
+
+@pytest.fixture
+def migration_dsns():
+    with _gallery(Encoder.ARCFACE) as source, _gallery(Encoder.LVFACE_B) as target:
+        yield source, target
 
 
 @pytest.fixture
