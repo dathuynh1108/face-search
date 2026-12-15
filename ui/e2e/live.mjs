@@ -39,8 +39,8 @@ async function attempt(action) {
   await button(webcam, action).click();
 }
 
-// Time an already-running preview. A pair of animation frames allows the
-// browser to paint the decision text before sampling the final timestamp.
+// Measure in the browser. Playwright's locator polling adds variable delay.
+// Sample on the frame after the decision first becomes visible.
 async function timeDecisions(action, expected) {
   if (!measure) return;
   const times = [];
@@ -53,13 +53,20 @@ async function timeDecisions(action, expected) {
       element.addEventListener('click', () => performance.mark('capture-click'), { once: true });
     });
     await trigger.click();
-    await decision.waitFor({ state: 'visible' });
-    const elapsed = await page.evaluate(() => new Promise(resolve => {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        resolve(performance.now() - performance.getEntriesByName('capture-click').at(-1).startTime);
-        performance.clearMarks('capture-click');
-      }));
-    }));
+    const elapsed = await result.evaluate((panel, text) => new Promise((resolve, reject) => {
+      const started = performance.getEntriesByName('capture-click').at(-1).startTime;
+      performance.clearMarks('capture-click');
+      function checkFrame() {
+        if (panel.innerText.includes(text)) {
+          requestAnimationFrame(() => resolve(performance.now() - started));
+        } else if (performance.now() - started > 10000) {
+          reject(new Error('Expected decision did not appear within ten seconds.'));
+        } else {
+          requestAnimationFrame(checkFrame);
+        }
+      }
+      requestAnimationFrame(checkFrame);
+    }), expected);
     if (index >= 2) times.push(elapsed);
   }
   times.sort((a, b) => a - b);
