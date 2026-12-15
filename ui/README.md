@@ -1,9 +1,30 @@
 # Web UI
 
-The planned React, TypeScript and Vite service provides a live local webcam preview, three matching modes and a gallery. **Add photos** lets the operator create a profile or append reference images even when camera access is unavailable.
+React and TypeScript run behind a same-origin Vite proxy. Start the [GPU backend](../docs/running-cuda.md) first. Use a recent Node.js release with npm.
 
-The UI owns capture, consent prompts and presentation. The backend owns image validation, embedding and all matching decisions. Keep tokens and previews in memory. Never put query frames in persistent browser storage.
+```sh
+npm ci
+npm run dev
+```
 
-[Screen and interaction specification](../docs/ui.md) · [HTTP contract](../docs/api.md) · [Acceptance cases](../docs/validation.md)
+Open [localhost:5173](http://localhost:5173) and enter the operator code. **Add photos** works with the camera off. Preview stays in the browser until the operator requests a three-frame comparison. Use **Photo gallery** to inspect records, add a reference photo, choose an account for Verify or delete a profile.
 
-This directory reserves the UI service boundary. Application code belongs to the implementation phase.
+## Checks
+
+```sh
+npm run generate
+npm run build
+npx playwright install chromium
+npm test
+```
+
+The desktop and mobile tests use a simulated API and virtual webcam. The following opt-in smoke test uses the running GPU API, adds a temporary synthetic profile through the UI and removes it. Use a separate test gallery with the fourth fixture identity absent, a matching experimental policy and `FACE_TOKEN` set in the test shell. Chromium reads only the generated video stream.
+
+```sh
+(cd ../backend && uv run --locked python ../scripts/virtual_camera.py)
+npm run test:live
+```
+
+Use `npm run test:live -- --timing` to measure 20 additional clicks per mode from an active preview. The client times the rendered decision text after a pair of animation frames. These times include browser automation overhead.
+
+[Screen specification](../docs/ui.md) · [HTTP contract](../docs/api.md) · [Test evidence](../docs/benchmarks.md)

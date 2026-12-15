@@ -1,0 +1,12 @@
+-- Apply once in a dedicated cluster as the database owner through psql.
+-- The service can manage gallery records but cannot change pipeline_id or DDL.
+\set ON_ERROR_STOP on
+\getenv runtime_password FACE_DB_PASSWORD
+BEGIN;
+CREATE ROLE face_runtime LOGIN PASSWORD :'runtime_password';
+GRANT USAGE ON SCHEMA public TO face_runtime;
+GRANT SELECT, UPDATE (revision) ON gallery TO face_runtime;
+GRANT SELECT, INSERT, DELETE ON people, photos TO face_runtime;
+GRANT SELECT, INSERT ON templates TO face_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON write_receipts TO face_runtime;
+COMMIT;

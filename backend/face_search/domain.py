@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+from typing import TYPE_CHECKING
+from uuid import UUID
+
+if TYPE_CHECKING:
+    import numpy as np
+    import torch
+
+
+class Encoder(StrEnum):
+    ARCFACE = "arcface"
+    AURAFACE = "auraface"
+
+
+ENCODER = Encoder(os.environ.get("FACE_ENCODER", "arcface"))
+PIPELINE_ID = {
+    Encoder.ARCFACE: "retina-r50-arc-ir100-v1",
+    Encoder.AURAFACE: "retina-r50-aura-ir100-v1",
+}[ENCODER]
+CONSENT_VERSION = "pilot-v1"
+MAX_PEOPLE = 1_000
+MAX_PHOTOS = 5
+DIMENSIONS = 512
+
+
+class Mode(StrEnum):
+    SEARCH = "search"
+    IDENTIFY = "identify"
+    VERIFY = "verify"
+
+
+class Code(StrEnum):
+    BAD_MULTIPART = "BAD_MULTIPART"
+    UNAUTHORIZED = "UNAUTHORIZED"
+    ORIGIN_DENIED = "ORIGIN_DENIED"
+    NOT_FOUND = "NOT_FOUND"
+    DUPLICATE_IMAGE = "DUPLICATE_IMAGE"
+    PHOTO_LIMIT = "PHOTO_LIMIT"
+    GALLERY_LIMIT = "GALLERY_LIMIT"
+    LAST_PHOTO = "LAST_PHOTO"
+    KEY_REUSED = "KEY_REUSED"
+    RESULT_REMOVED = "RESULT_REMOVED"
+    GALLERY_CHANGED = "GALLERY_CHANGED"
+    PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
+    UNSUPPORTED_MEDIA = "UNSUPPORTED_MEDIA"
+    INVALID_INPUT = "INVALID_INPUT"
+    INVALID_IMAGE = "INVALID_IMAGE"
+    CONFIRMATION_REQUIRED = "CONFIRMATION_REQUIRED"
+    NO_FACE = "NO_FACE"
+    MULTIPLE_FACES = "MULTIPLE_FACES"
+    WEAK_DETECTION = "WEAK_DETECTION"
+    FACE_TOO_SMALL = "FACE_TOO_SMALL"
+    INVALID_LANDMARKS = "INVALID_LANDMARKS"
+    TILTED_FACE = "TILTED_FACE"
+    TOO_DARK = "TOO_DARK"
+    TOO_BRIGHT = "TOO_BRIGHT"
+    BLURRY = "BLURRY"
+    UNSTABLE = "UNSTABLE"
+    BUSY = "BUSY"
+    MODEL_UNAVAILABLE = "MODEL_UNAVAILABLE"
+    STORE_UNAVAILABLE = "STORE_UNAVAILABLE"
+    NOT_CALIBRATED = "NOT_CALIBRATED"
+    TIMEOUT = "TIMEOUT"
+    INTERNAL_ERROR = "INTERNAL_ERROR"
+
+
+class Problem(Exception):
+    def __init__(self, code: Code, file_index: int | None = None):
+        self.code = code
+        self.file_index = file_index
+        super().__init__(code.value)
+
+
+@dataclass(frozen=True, slots=True)
+class Upload:
+    data: bytes
+    mime: str
+
+
+@dataclass(frozen=True, slots=True)
+class Face:
+    box: tuple[float, float, float, float]
+    portrait: bytes
+    content_mac: bytes
+    embedding: torch.Tensor
+
+
+@dataclass(frozen=True, slots=True)
+class Template:
+    person_id: UUID
+    display_name: str
+    photo_id: UUID
+    embedding: np.ndarray
+
+
+@dataclass(frozen=True, slots=True)
+class Snapshot:
+    revision: int
+    expires_at: datetime | None
+    templates: list[Template] | None

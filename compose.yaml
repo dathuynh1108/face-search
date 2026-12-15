@@ -1,0 +1,70 @@
+services:
+  db:
+    image: pgvector/pgvector:1.0.0-pg16-trixie
+    environment:
+      POSTGRES_DB: face_search
+      POSTGRES_USER: face_search
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      FACE_DB_PASSWORD: "${FACE_DB_PASSWORD:?Set FACE_DB_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - gallery-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, face_search, -d, face_search]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    profiles: [cuda]
+    platform: linux/amd64
+    build:
+      context: ./backend
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FACE_DEVICE: "cuda:0"
+      FACE_DATABASE_URL: "postgresql://face_runtime:${FACE_DB_PASSWORD:?Set FACE_DB_PASSWORD in .env}@db:5432/face_search"
+      FACE_TOKEN: "${FACE_TOKEN:-}"
+      FACE_MAC_KEY: "${FACE_MAC_KEY:-}"
+      FACE_MODELS: /models
+      FACE_POLICY: /policies/policy.json
+      FACE_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
+    ports:
+      - "127.0.0.1:8100:8100"
+    volumes:
+      - type: bind
+        source: ./.local/models
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.local/policies
+        target: /policies
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8100/health/ready', timeout=2).close()"
+      start_period: 90s
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  gallery-data:

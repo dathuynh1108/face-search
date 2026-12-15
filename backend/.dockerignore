@@ -1,0 +1,5 @@
+**
+!pyproject.toml
+!uv.lock
+!face_search/
+!face_search/**/*.py
