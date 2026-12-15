@@ -1,0 +1,221 @@
+% Standalone report. Compile with Tectonic or run XeLaTeX twice.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=22mm,bottom=23mm,footskip=11mm]{geometry}
+\usepackage{fontspec,amsmath,amssymb,booktabs,tabularx,tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Face Search, Identification and Verification},pdfauthor={Face Search}}
+\setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf,BoldItalicFont=texgyretermes-bolditalic.otf]
+\linespread{1.055}
+\setlength{\parindent}{1.3em}
+\setlength{\parskip}{3pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\emergencystretch}{1em}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\tikzset{stage/.style={draw,align=center,minimum height=13mm,inner sep=1mm,font=\small},
+          pathflow/.style={-{Stealth[length=1.9mm]},line width=.5pt},
+          note/.style={font=\footnotesize,fill=white,inner sep=.75mm}}
+\newcommand{\faceglyph}{
+  \draw[thick] (0,16) .. controls (13,16) and (15,6) .. (12,-5)
+    .. controls (10,-13) and (4,-16) .. (0,-16)
+    .. controls (-4,-16) and (-10,-13) .. (-12,-5)
+    .. controls (-15,6) and (-13,16) .. (0,16);
+  \draw (-10,5) .. controls (-8,7) .. (-4,5) (4,5) .. controls (8,7) .. (10,5)
+    (0,2)--(-1,-2)--(1,-2) (-5,-8) .. controls (0,-10) .. (5,-8);
+  \foreach \x/\y in {-7/3,7/3,0/-2,-5/-8,5/-8}{\fill (\x,\y) circle(.85);}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Face Search, Identification and Verification\par}
+\vspace{1mm}
+{\large A webcam pipeline for an enrolled gallery\par}
+\vspace{1mm}
+Technical design report \quad 15 December 2026
+\end{center}
+
+\begin{abstract}
+A visitor at an office entrance may arrive without a badge, while a returning user may already have a signed-in account. The first case calls for a search across people. The second calls for a comparison with one trusted record. This report describes a shared image pipeline and separate rules for returning a shortlist, suggesting one identity, or verifying a claim. A worked example shows how two photographs of one person can hide a close competitor.
+\end{abstract}
+
+\section{System architecture}
+The browser displays live video locally. When the operator starts a comparison, it sends three frames taken about 250\,ms apart. The \emph{Add photos} action registers one to five pictures per person. Both routes use the same detector, alignment transform and recognition network.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=.96mm,y=.94mm]
+  \draw (0,96) rectangle (168,119);
+  \node[anchor=west] at (3,111) {\textbf{Web application}};
+  \node[anchor=west,font=\small] at (3,103) {React, TypeScript};
+  \node[stage,minimum width=49mm] (en) at (75,107.5) {\textbf{Add photos}\\1--5 files per person};
+  \node[stage,minimum width=53mm] (cam) at (135,107.5) {\textbf{Webcam}\\3 frames per attempt};
+  \draw (0,24) rectangle (168,87);
+  \node[anchor=west] at (28,81) {\textbf{Backend}\quad FastAPI and PyTorch};
+  \node[anchor=east,font=\small] at (165,81) {Apple MPS or NVIDIA CUDA};
+  \node[stage,minimum width=34mm] (det) at (22,66) {\textbf{RetinaFace R50}\\Box and landmarks};
+  \node[stage,minimum width=33mm] (align) at (62,66) {\textbf{Alignment}\\$112\times112$ RGB};
+  \node[stage,minimum width=32mm] (quality) at (101,66) {\textbf{Quality check}\\Pose, light, blur};
+  \node[stage,minimum width=37mm] (enc) at (144,66) {\textbf{iResNet-100}\\512-D unit vector};
+  \draw[pathflow] (en.south)--(75,91.5)-|(det.north);
+  \draw (cam.south)--(135,91.5)--(75,91.5);
+  \fill (75,91.5) circle(.65);
+  \draw[pathflow] (det)--(align);\draw[pathflow] (align)--(quality);\draw[pathflow] (quality)--(enc);
+  \node[stage,minimum width=40mm] (write) at (25,38) {\textbf{Enrollment}\\Store crop and vector};
+  \node[stage,minimum width=47mm] (many) at (81,38) {\textbf{Search or identify}\\Rank distinct people};
+  \node[stage,minimum width=44mm] (one) at (140,38) {\textbf{Verify}\\Score one claimed ID};
+  \draw[pathflow] (enc.south)--(144,52)-|(write.north);
+  \draw[pathflow] (81,52)--(many.north);\draw[pathflow] (140,52)--(one.north);
+  \foreach \x in {81,140}{\fill (\x,52) circle(.65);}
+  \draw (0,0) rectangle (168,13);
+  \node at (84,6.5){\textbf{PostgreSQL with pgvector}\quad Profiles, enrolled crops, embeddings and gallery revision};
+  \draw[pathflow] (write.south)--(25,13);
+  \draw[pathflow] (81,13)--(many.south);\draw[pathflow] (140,13)--(one.south);
+  \node[note] at (25,19){atomic write};
+  \node[note] at (81,19){eligible gallery};
+  \node[note] at (140,19){claimed profile};
+\end{tikzpicture}
+\caption{The two application services share one persistent gallery. The backend loads both networks on the same GPU. Only enrollment creates a stored face record.}
+\end{figure}
+
+RetinaFace locates faces. Its five landmarks describe where the eyes, nose and mouth appear in the image. A separate network trained with ArcFace maps each aligned face to a vector. The backend compares those vectors and decides what evidence to return. It discards query frames after processing.
+
+\newpage
+\section{Detection and five-point alignment}
+RetinaFace uses a ResNet-50 backbone with separate prediction heads for boxes, face scores and landmarks \cite{retina}. We resize each frame to fit a $640\times640$ canvas, preserve its aspect ratio, and pad the remaining area. After detection, we undo the padding and scale on both the boxes and the landmarks.
+
+\subsection{Counting faces}
+For two boxes $B_i$ and $B_j$, the intersection over union is
+\begin{equation}
+ \mathrm{IoU}(B_i,B_j)=
+ \frac{|B_i\cap B_j|}{|B_i|+|B_j|-|B_i\cap B_j|}.
+\end{equation}
+The application needs to distinguish zero, one and multiple faces. After filtering low scores, it selects the highest-scoring box and suppresses boxes whose overlap with it exceeds the chosen threshold. Any surviving candidate would produce a second detection under greedy suppression. We can therefore request a new capture without processing the remaining boxes.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+ \begin{scope}[shift={(26,26)},rotate=15]\faceglyph\end{scope}
+ \draw[dashed] (10,8) rectangle (42,44);
+ \draw[pathflow] (47,26)--(58,26);
+ \begin{scope}[shift={(80,26)}]
+   \foreach \x/\y in {-7/3,7/3,0/-2,-5/-8,5/-8}{
+      \draw[thin] ({1.8*(\x*cos(15)-\y*sin(15))},{1.8*(\x*sin(15)+\y*cos(15))})--({1.8*\x},{1.8*\y});
+      \draw[fill=white] ({1.8*(\x*cos(15)-\y*sin(15))},{1.8*(\x*sin(15)+\y*cos(15))}) circle(.8);
+      \fill ({1.8*\x},{1.8*\y}) circle(.8);
+   }
+ \end{scope}
+ \draw[pathflow] (102,26)--(113,26);
+ \draw (118,8) rectangle (154,44);
+ \begin{scope}[shift={(136,26)}]\faceglyph\end{scope}
+ \node[font=\small] at (26,3){Detected face};
+ \node[font=\small] at (80,3){Landmark fit};
+ \node[font=\small] at (136,3){Aligned crop};
+\end{tikzpicture}
+\caption{The five points are the eye centers, nose tip and mouth corners. In the center panel, open circles mark observed positions and solid dots mark target positions.}
+\end{figure}
+
+\subsection{Fitting the transform}
+Let $x_i$ be the detected landmarks and $y_i$ their fixed positions in the ArcFace template \cite{align}. We fit a rotation, uniform scale and translation. A similarity transform preserves the shape of the face.
+\begin{equation}
+ \min_{a,b,t}\sum_{i=1}^{5}\|Mx_i+t-y_i\|_2^2,\quad
+ M=\begin{bmatrix}a&-b\\b&a\end{bmatrix},\quad t=\bar y-M\bar x .
+\end{equation}
+Define $u_i=x_i-\bar x$, $v_i=y_i-\bar y$ and $D=\sum_i\|u_i\|_2^2$. The least-squares solution is
+\begin{equation}
+ a=\frac{\sum_i u_i^{\mathsf T}v_i}{D},\qquad
+ b=\frac{\sum_i(u_{ix}v_{iy}-u_{iy}v_{ix})}{D}.
+\end{equation}
+For a synthetic example with a $1.45\times$ scale change and a $-15^\circ$ rotation about the crop center followed by a $(104,64)$ pixel shift, the fitted source-to-crop matrix was
+\begin{equation}
+ [M\mid t]\simeq
+ \begin{bmatrix} 0.66616 & 0.17850 & -72.00442\\ -0.17850 & 0.66616 & 4.62064 \end{bmatrix}.
+\end{equation}
+OpenCV accepts this forward matrix in \texttt{warpAffine}. PyTorch samples in the inverse direction. For each output pixel $y$ we evaluate $M^{-1}(y-t)$ and normalize the source coordinates for \texttt{grid\_sample}. A degenerate transform triggers a new capture.
+
+\newpage
+\section{Recognition and retrieval}
+\subsection{How ArcFace shapes an embedding}
+The encoder receives a $112\times112$ RGB crop with each pixel scaled to $[-1,1]$. We use iResNet-100 as the reference backbone. Its output $z=f(I)\in\mathbb R^{512}$ describes the face. During training, ArcFace adds an angular margin to the correct class \cite{arc}. If $w_j$ is the normalized weight of class $j$, then
+\begin{equation}
+ q=\frac{z}{\|z\|_2},\qquad \cos\theta_j=w_j^{\mathsf T}q .
+\end{equation}
+For the true label $y$, scale $s$ and margin $m$, the loss for one training example is
+\begin{equation}
+ \mathcal L=
+ -\log\frac{\exp\!\big(s\cos(\theta_y+m)\big)}
+ {\exp\!\big(s\cos(\theta_y+m)\big)+\sum_{j\ne y}\exp\!\big(s\cos\theta_j\big)} .
+\end{equation}
+The added margin makes a correct classification harder during training. At inference we discard the classifier and keep the unit vector $q$. An operator can enroll a new person by adding their embeddings to the gallery without retraining the network.
+
+\subsection{Ranking people instead of photographs}
+Each person $p$ has $n_p$ normalized reference vectors $e_{pj}$, with $1\le n_p\le5$. For an accepted frame $t$, the dot product equals cosine similarity. The initial scoring rule uses the best reference for each person.
+\begin{equation}
+ c_{tpj}=q_t^{\mathsf T}e_{pj},\qquad S_t(p)=\max_{1\le j\le n_p}c_{tpj},\qquad C=QE^{\mathsf T}.
+\end{equation}
+A batch of three frames against 5,000 references requires a $3\times512$ matrix multiplied by a $512\times5{,}000$ matrix. We group the resulting columns by person before ranking candidates.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+ \node[font=\bfseries\small] at (39,54){Individual photographs};
+ \node[font=\bfseries\small] at (125,54){Distinct people};
+ \foreach \name/\score/\y in {A1/86/46,A2/84/39,A3/83/32,A4/82/25,A5/81/18,B1/80/11,C1/62/4}{
+   \node[font=\small] at (6,\y) {\name};
+   \draw[line width=1.7pt] (13,\y)--({13+\score*.50},\y);
+   \node[font=\small,anchor=west] at ({14+\score*.50},\y) {$0.\score$};}
+ \draw[pathflow] (78,25)--(90,25);
+ \node[font=\small] at (84,30){max};
+ \foreach \name/\score/\y in {A/86/41,B/80/29,C/62/17}{
+   \node[font=\small] at (96,\y){\name};
+   \draw[line width=1.7pt] (102,\y)--({102+\score*.50},\y);
+   \node[font=\small,anchor=west] at ({103+\score*.50},\y){$0.\score$};}
+ \node[font=\small] at (125,5){$0.86-0.80=0.06$};
+\end{tikzpicture}
+\caption{A synthetic ranking. The first five photographs all belong to A. The strongest competing person is B, with a score of 0.80.}
+\end{figure}
+
+If an approximate index misses B and returns C, the apparent lead jumps from $0.06$ to $0.24$. A rule requiring a gap of $0.08$ would accept an ambiguous result. These numbers illustrate the failure mode. They are not operating thresholds.
+
+The maximum also gives people with more photographs more chances to score highly. The evaluation should compare one, three and five references per person and test a normalized mean embedding on the same queries.
+
+\newpage
+\section{Decisions and evaluation}
+Let $T$ contain the usable frames from one attempt. Ask for a new capture if any frame contains multiple faces or fewer than two frames pass the quality checks. To catch a change of subject between frames, test whether the least similar pair meets a consistency threshold $\rho$.
+\begin{equation}
+ \min_{i,j\in T,\ i<j}q_i^{\mathsf T}q_j\ \geq\ \rho .
+\end{equation}
+Three nearby frames share the same lighting and camera. Count them as one attempt when measuring error rates.
+
+\subsection{Search, identify and verify}
+\textbf{Search.} A receptionist may want to inspect several plausible records. For each person, take the lowest score across usable frames. Rank people by that score and show at most three above $\tau_S$.
+\begin{equation}
+ R(p)=\min_{t\in T} S_t(p),\qquad \mathcal C=\operatorname{Top3}_{p:\,R(p)\geq\tau_S} R(p).
+\end{equation}
+\textbf{Identify.} At the office entrance, a visitor may have no record in the gallery. Let $s_{1t}$ and $s_{2t}$ be the best scores for two different people. If the leading identity changes, ask for another capture. Otherwise, suggest the common leader only if every usable frame satisfies
+\begin{equation}
+ s_{1t}\geq\tau_I,\quad s_{1t}>s_{2t},\quad s_{1t}-s_{2t}\geq\delta .
+\end{equation}
+With only one enrolled person, use a separately calibrated absolute threshold. An empty gallery and an inconclusive match have different outcomes.
+
+\textbf{Verify.} A signed-in user already claims identity $p_0$. Retrieve only that person's trusted references and test the claim directly.
+\begin{equation}
+ V(p_0)=\min_{t\in T}\max_{1\le j\le n_{p_0}}q_t^{\mathsf T}e_{p_0j},
+ \qquad \mathrm{match}(p_0)=\mathbf 1[V(p_0)\geq\tau_V].
+\end{equation}
+A failed comparison reveals nothing about other people. Remote identity proofing also requires a trustworthy capture, a validated reference and evidence that the subject is present \cite{proof}.
+
+\subsection{What to measure}
+Search recall measures how often the correct person appears in the shortlist. For identification, report missed identifications at a fixed false positive identification rate. For verification, report false non-matches at a fixed false match rate \cite{nist}. Calibrate on separate identities and sessions, then freeze all thresholds before testing. Report retries as well as completed comparisons.
+
+The preliminary MPS tests used synthetic inputs and randomly initialized networks. They checked tensor shapes, alignment and ranking. Recognition accuracy and end-to-end CUDA performance remain unmeasured.
+
+\begingroup\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\bibitem{retina} J. Deng et al. \href{https://arxiv.org/abs/1905.00641}{RetinaFace: Single-Shot Multi-Level Face Localisation in the Wild.} CVPR, 2020.
+\bibitem{align} InsightFace. \href{https://github.com/deepinsight/insightface/blob/master/python-package/insightface/utils/face_align.py}{Five-point reference coordinates and face alignment implementation.}
+\bibitem{arc} J. Deng et al. \href{https://arxiv.org/abs/1801.07698}{ArcFace: Additive Angular Margin Loss for Deep Face Recognition.} CVPR, 2019.
+\bibitem{proof} NIST. \href{https://pages.nist.gov/800-63-4/sp800-63a.html}{SP 800-63A-4, Identity Proofing and Enrollment.} 2025.
+\bibitem{nist} NIST. Face Recognition Technology Evaluation. \href{https://pages.nist.gov/frvt/html/frvt1N.html}{1:N Identification} and \href{https://pages.nist.gov/frvt/html/frvt11.html}{1:1 Verification}.
+\end{thebibliography}
+\endgroup
+\end{document}
