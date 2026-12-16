@@ -12,6 +12,17 @@
 *.pth
 *.safetensors
 *.ckpt
+*.npz
+*.npy
+*.y4m
+*.onnx.data
+QMUL-SurvFace*/
+tinyface/
+QMUL-SurvFace*.zip
+tinyface.zip
+lfw.tgz
+ijb-testsuite.tar
+IJB_meta.zip
 *.log
 .DS_Store
 .pytest_cache/

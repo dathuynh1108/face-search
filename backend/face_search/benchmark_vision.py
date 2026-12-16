@@ -13,7 +13,7 @@ import torch
 import torchvision
 
 from .artifacts import load_vision
-from .domain import PIPELINE_ID, Face, Upload
+from .domain import PIPELINE_ID, POSE_FILTER, Code, Face, Protocol, Upload
 from .settings import Settings
 from .vision import Vision
 
@@ -76,8 +76,10 @@ class VisionTiming:
 
     def __enter__(self):
         self._hooks = []
-        for name in ("detector", "encoder"):
+        for name in ("detector", "pose", "encoder"):
             model = getattr(self.vision, name)
+            if model is None:
+                continue
             self._hooks.append(model.register_forward_pre_hook(self._record_start(name)))
             self._hooks.append(model.register_forward_hook(self._record_end(name)))
         self.vision._decode = self._timed_decode
@@ -89,7 +91,7 @@ class VisionTiming:
             handle.remove()
 
     def collect(self) -> dict[str, list[float]]:
-        timings: dict[str, list[float]] = {"detector": [], "encoder": []}
+        timings: dict[str, list[float]] = {"detector": [], "pose": [], "encoder": []}
         for name, start, end in self.stage_events:
             timings[name].append(start.elapsed_time(end))
         return timings
@@ -137,6 +139,7 @@ def _measure(
         "wall_ms": _timings(latency_ms),
         "decode_cpu_ms": _timings(decode_ms),
         "detector_cuda_ms": _timings(stage_ms["detector"]),
+        "pose_cuda_ms": _timings(stage_ms["pose"]),
         "encoder_cuda_ms": _timings(stage_ms["encoder"]),
         "encoder_batch_histogram": dict(timing.encoder_batches),
         "accepted_frames_per_attempt": dict(accepted_frames),
@@ -192,6 +195,29 @@ def _cosine_sanity(vision: Vision, rows: list[list[Upload]]) -> dict[str, object
     }
 
 
+@torch.inference_mode()
+def _ijb_sanity(vision: Vision, rows: list[list[Upload]]) -> dict[str, object]:
+    """Compare one still template to one video template per synthetic identity."""
+    scores = []
+    for row in rows:
+        samples = []
+        for upload in row:
+            decoded = vision._decode(upload, webcam=False, index=0)
+            _, scales, offsets, boxes, confidences, points = vision._detect([decoded])
+            i = vision._face_index(boxes[0], confidences[0])
+            if isinstance(i, Code):
+                return {"status": i.value}
+            landmarks = (points[0, i] - offsets[0]) / scales[0]
+            crop = vision._reference_crop(decoded, landmarks)
+            if crop is None:
+                return {"status": Code.INVALID_LANDMARKS.value}
+            samples.append((crop, confidences[0, i]))
+        still = vision.ijb_template([samples[:1]])
+        video = vision.ijb_template([samples[1:]])
+        scores.append(round((still @ video).item(), 6))
+    return {"same_row_video_cosines": scores}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -242,6 +268,7 @@ def main() -> int:
     )
     report = {
         "pipeline": PIPELINE_ID,
+        "pose_filter": POSE_FILTER.value,
         "fixture_count": len(files),
         "device": torch.cuda.get_device_name(vision.device)
         if args.device == "cuda:0"
@@ -261,6 +288,8 @@ def main() -> int:
         "webcam": webcam,
         "synthetic_cosine_sanity": _cosine_sanity(vision, rows),
     }
+    if vision.protocol is Protocol.FLIP:
+        report["synthetic_ijb_pooling"] = _ijb_sanity(vision, rows)
     print(json.dumps(report, sort_keys=True), flush=True)
     return 0
 
