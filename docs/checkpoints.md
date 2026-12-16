@@ -15,6 +15,10 @@ The publisher's original archive returned HTTP 403 during preparation. The AIRI 
 
 Run the [preparation command](running-cuda.md) explicitly. It downloads into a temporary directory, checks byte counts and SHA-256 digests and publishes a manifest for `retina-r50-arc-ir100-v1`. Startup rechecks both files against the pinned values, uses weights-only loading and validates tensor shapes and finiteness on batches of one and three. It never downloads on a request. Weights, policies, credentials and enrolled identities stay outside Git.
 
+## Optional head pose model
+
+`FACE_POSE=6drepnet-v1` adds the [6DRepNet author's checkpoint](https://github.com/thohemp/6DRepNet/blob/master/sixdrepnet/regressor.py) for the deployed RepVGG-B1g2 architecture. [6DRepNet_300W_LP_AFLW2000.pth](https://cloud.ovgu.de/s/Q67RnLDy6JKLRWm/download/6DRepNet_300W_LP_AFLW2000.pth) contains 157,315,191 bytes. Its SHA-256 is `9bdcd0e072df0d21e92288b40ea1d1b3cf7173c44728ab9c45c4d673f361e018`. The checkpoint loads strictly into the native FP32 network. See the [code notice](../backend/NOTICE-networks.md) and review rights for the weights and data separately before deployment. [Pose checks](recognition-protocols.md#head-pose) leave the identity encoder unchanged.
+
 ## Optional LVFace-B comparison
 
 [LVFace-B](lvface.md) uses ByteDance's pretrained Glint360K Vision Transformer. Its 512 coordinates belong to a different feature space. Keep the model bundle, policy and database together when switching encoders. The [comparison](lvface.md#what-we-measured) includes two examples where the right person ranked first but the pilot withheld the name.

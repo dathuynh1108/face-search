@@ -22,9 +22,21 @@ from pydantic import (
     model_validator,
 )
 
-from .domain import MAX_PEOPLE, MAX_PHOTOS, PIPELINE_ID, Code, Mode, Problem
+from .domain import (
+    GATES_SHA256,
+    MAX_PEOPLE,
+    MAX_PHOTOS,
+    PIPELINE_ID,
+    POSE_FILTER,
+    Code,
+    Mode,
+    PoseFilter,
+    Problem,
+)
 
 FRAME_COUNT = 3
+# Pinned to the pre-configuration capture rules, independent of edits to pipeline.json.
+LEGACY_GATES_SHA256 = "4064e9e8cbb99ee82aaecd24959545fff71bea17fb405dbe3025ab15235bd81a"
 
 logger = logging.getLogger(__name__)
 
@@ -105,6 +117,8 @@ class Policies:
         if (
             not isinstance(document, dict)
             or document.get("pipeline_id") != PIPELINE_ID
+            or document.get("pose_filter", PoseFilter.OFF) != POSE_FILTER
+            or document.get("gates_sha256", LEGACY_GATES_SHA256) != GATES_SHA256
             or not isinstance(document.get("modes"), dict)
         ):
             logger.warning("The local matching policy file has an incompatible pipeline or shape")
@@ -194,6 +208,8 @@ class _Attempt(_ArtifactModel):
 
 class _Dataset(_ArtifactModel):
     pipeline_id: Text
+    pose_filter: PoseFilter = Field(default=PoseFilter.OFF, strict=False)
+    gates_sha256: str = LEGACY_GATES_SHA256
     reference_source: Literal["manual_enrollment"]
     runtime: Literal["mps", "cuda:0"]
     evaluation: Text
@@ -202,7 +218,11 @@ class _Dataset(_ArtifactModel):
     attempts: list[_Attempt] = Field(min_length=1)
 
     def trials(self, mode: Mode) -> list["_Trial"]:
-        if self.pipeline_id != PIPELINE_ID:
+        if (
+            self.pipeline_id != PIPELINE_ID
+            or self.pose_filter != POSE_FILTER
+            or self.gates_sha256 != GATES_SHA256
+        ):
             raise ValueError("calibration scores use a different pipeline")
         allowed = set(self.cohorts.calibration)
         for gallery in self.galleries.values():
@@ -463,11 +483,19 @@ def _policy(
     )
 
 
+def _provenance() -> dict[str, str]:
+    return {
+        "pipeline_id": PIPELINE_ID,
+        "pose_filter": POSE_FILTER.value,
+        "gates_sha256": GATES_SHA256,
+    }
+
+
 def _write_policies(path: Path, modes: dict[Mode, Policy]) -> None:
     for mode, policy in modes.items():
         Policies._check_mode(mode, policy)
     document = {
-        "pipeline_id": PIPELINE_ID,
+        **_provenance(),
         "modes": {
             mode.value: policy.model_dump(mode="json", exclude_none=True)
             for mode, policy in modes.items()
@@ -543,6 +571,8 @@ def _calibrate(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    provenance = commands.add_parser("provenance", help="print metadata for a new score file")
+    provenance.set_defaults(run=lambda args: print(json.dumps(_provenance(), indent=2)))
     experimental = commands.add_parser(
         "experimental", help="write explicit supervised pilot settings"
     )

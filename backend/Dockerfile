@@ -13,6 +13,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project --no-cache --python /usr/bin/python3.12 \
     && python -c "import torch, torchvision; assert torch.__version__ == '2.11.0+cu128'; assert torchvision.__version__ == '0.26.0+cu128'; assert torch.version.cuda == '12.8'"
 
+COPY NOTICE-networks.md ./
+COPY config/ config/
 COPY face_search/ face_search/
 EXPOSE 8100
 CMD ["python", "-m", "uvicorn", "face_search.main:app", "--host", "0.0.0.0", "--port", "8100", "--workers", "1", "--no-access-log", "--ws-max-size", "1048576", "--ws-max-queue", "1"]

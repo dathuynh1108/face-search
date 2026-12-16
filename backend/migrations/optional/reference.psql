@@ -1,0 +1,21 @@
+-- After 001, before 002, on a fresh database. Pass -v pipeline_id=... as the owner.
+-- gset requires exactly one row. Any missing or incompatible gallery aborts the transaction.
+\set ON_ERROR_STOP on
+BEGIN;
+SET LOCAL lock_timeout = '3s';
+LOCK TABLE gallery, people, photos, templates, write_receipts IN ACCESS EXCLUSIVE MODE;
+UPDATE gallery SET pipeline_id = :'pipeline_id'
+WHERE id = 1 AND revision = 0 AND pipeline_id = 'retina-r50-arc-ir100-v1'
+  AND :'pipeline_id' IN (
+      'retina-r50-arc-ir100-single-v2', 'retina-r50-arc-ir100-flip-v2',
+      'retina-r50-lvface-b-glint360k-single-v2', 'retina-r50-lvface-b-glint360k-flip-v2',
+      'retina-r50-aura-ir100-single-v2'
+  )
+  AND NOT EXISTS (SELECT 1 FROM people)
+  AND NOT EXISTS (SELECT 1 FROM photos)
+  AND NOT EXISTS (SELECT 1 FROM templates)
+  AND NOT EXISTS (SELECT 1 FROM write_receipts)
+RETURNING pipeline_id AS initialized_pipeline
+\gset
+COMMIT;
+\echo Initialized :initialized_pipeline

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from time import monotonic
 
 from .calibration import FRAME_COUNT
-from .domain import Box, Code, Face, Mode, Observation, Problem, Snapshot
+from .domain import PIPELINE_CONFIG, Box, Code, Face, Mode, Observation, Problem, Snapshot
 from .matching import Matcher
 
 
@@ -34,15 +34,16 @@ class LiveSession:
         self._last_frame = 0.0
 
     def update(self, observations: list[Observation], matcher: Matcher, snapshot: Snapshot) -> dict:
+        live = PIPELINE_CONFIG.live
         now = monotonic()
-        if now - self._last_frame > 0.8 or self._revision != snapshot.revision:
+        if now - self._last_frame > live.max_gap_ms / 1000 or self._revision != snapshot.revision:
             self._tracks.clear()
         self._last_frame = now
         self._revision = snapshot.revision
 
         # If a track splits, merges, or disappears, collect fresh evidence.
         links = [
-            [track for track in self._tracks if _overlap(item.box, track.box) >= 0.25]
+            [track for track in self._tracks if _overlap(item.box, track.box) >= live.min_track_iou]
             for item in observations
         ]
         count = Counter(track.number for group in links for track in group)

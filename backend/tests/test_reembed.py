@@ -10,12 +10,11 @@ import torch
 from PIL import Image
 
 from face_search import reembed, store
-from face_search.domain import ENCODER, Code, Encoder, Face, Problem
+from face_search.domain import ENCODER, PIPELINE_IDS, Code, Encoder, Face, Problem
 from face_search.settings import Settings
 
 
-def test_migration_rejects_mismatched_keys_before_connecting(monkeypatch, tmp_path):
-    monkeypatch.setattr(reembed, "ENCODER", Encoder.LVFACE_B)
+def test_migration_rejects_mismatched_keys_before_connecting(tmp_path):
     target = Settings("", token_hex(), token_bytes(32), tmp_path, None, "mps", ())
     with pytest.raises(reembed.MigrationError, match="MAC key"):
         reembed.migrate(target, "", token_bytes(32), apply=True)
@@ -25,7 +24,7 @@ def _sample(index: int) -> Face:
     path = Path(__file__).parent / "fixtures" / "synthetic" / f"photo-{index:02}.jpg"
     buffer = BytesIO()
     with Image.open(path) as img:
-        img.resize((112, 112)).save(buffer, format="JPEG")
+        img.resize((112, 112)).save(buffer, format="PNG" if index == 1 else "JPEG")
     # A sentinel vector makes accidental copying of the source embedding observable.
     vector = torch.zeros(512)
     vector[0] = 1
@@ -33,8 +32,8 @@ def _sample(index: int) -> Face:
 
 
 def test_reembed_gpu_migration(migration_dsns, monkeypatch):
-    if ENCODER is not Encoder.LVFACE_B or not os.getenv("FACE_TEST_MODELS"):
-        pytest.skip("Select lvface-b and set FACE_TEST_MODELS and FACE_TEST_DEVICE")
+    if not os.getenv("FACE_TEST_MODELS"):
+        pytest.skip("Set FACE_TEST_MODELS and FACE_TEST_DEVICE")
     source, target = migration_dsns
     key = token_bytes(32)
     settings = Settings(
@@ -51,7 +50,8 @@ def test_reembed_gpu_migration(migration_dsns, monkeypatch):
     request_key, digest = uuid4(), token_bytes(32)
     first, second = _sample(0), _sample(1)
     with monkeypatch.context() as patch:
-        patch.setattr(store, "PIPELINE_ID", reembed.SOURCE)
+        source_encoder = Encoder.LVFACE_B if ENCODER is Encoder.ARCFACE else Encoder.ARCFACE
+        patch.setattr(store, "PIPELINE_ID", PIPELINE_IDS[source_encoder])
         enrolled = src.save(request_key, digest, "Two references", None, [first, second])
         expired = src.save(uuid4(), token_bytes(32), "Expired", None, [_sample(4)])
         with psycopg.connect(source.get_secret_value()) as conn:

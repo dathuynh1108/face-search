@@ -9,12 +9,12 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from pydantic import SecretStr
 
-from face_search.domain import ENCODER, Encoder
+from face_search.domain import ENCODER, PROTOCOL, Encoder, Protocol
 from face_search.store import Store
 
 
 @contextmanager
-def _gallery(encoder: Encoder):
+def _gallery(encoder: Encoder, protocol: Protocol = Protocol.LEGACY):
     dsn = os.environ.get("FACE_TEST_DSN")
     if not dsn:
         pytest.skip("FACE_TEST_DSN must point to a disposable PostgreSQL test database")
@@ -29,8 +29,13 @@ def _gallery(encoder: Encoder):
             path = Path(__file__).resolve().parent.parent / "migrations" / "001_gallery.sql"
             with psycopg.connect(isolated, autocommit=True) as migration:
                 migration.execute(path.read_text())
-                if encoder is Encoder.LVFACE_B:
+                if protocol is Protocol.LEGACY and encoder is Encoder.LVFACE_B:
                     migration.execute((path.parent / "optional" / "lvface_b.sql").read_text())
+                else:
+                    migration.execute(
+                        "UPDATE gallery SET pipeline_id=%s WHERE id=1",
+                        (protocol.pipeline_id(encoder),),
+                    )
 
             yield SecretStr(isolated)
         finally:
@@ -39,13 +44,14 @@ def _gallery(encoder: Encoder):
 
 @pytest.fixture
 def isolated_dsn():
-    with _gallery(ENCODER) as dsn:
+    with _gallery(ENCODER, PROTOCOL) as dsn:
         yield dsn
 
 
 @pytest.fixture
 def migration_dsns():
-    with _gallery(Encoder.ARCFACE) as source, _gallery(Encoder.LVFACE_B) as target:
+    source_encoder = Encoder.LVFACE_B if ENCODER is Encoder.ARCFACE else Encoder.ARCFACE
+    with _gallery(source_encoder) as source, _gallery(ENCODER, PROTOCOL) as target:
         yield source, target
 
 

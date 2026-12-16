@@ -11,6 +11,9 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "pgvector>=0.4,<1",
     "pillow>=12,<14",
+    "opencv-python-headless>=4.12,<6",
+    "scikit-image==0.26.0",
+    "scipy>=1.14,<2",
     "numpy>=2.2,<3",
     "torch==2.11.0",
     "torchvision==0.26.0",
@@ -26,7 +29,6 @@ conversion = [
 dev = [
     "pytest>=8.4,<10",
     "pytest-asyncio>=1.1,<2",
-    "opencv-python-headless>=4.12,<6",
     "ruff>=0.14,<1",
     "truststore>=0.10,<1",
 ]

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "encoder": "arcface",
+  "protocol": "legacy",
+  "pose_filter": "off",
+  "detection": {
+    "min_score": 0.8,
+    "nms_iou": 0.4
+  },
+  "capture": {
+    "min_score": 0.9,
+    "min_face_side_px": 96,
+    "min_eye_distance_px": 32,
+    "max_roll_deg": 20,
+    "min_luminance": 45,
+    "max_luminance": 210,
+    "min_laplacian_variance": 60
+  },
+  "pose": {
+    "enrollment": {"max_yaw_deg": 35, "max_pitch_deg": 25},
+    "verify": {"max_yaw_deg": 20, "max_pitch_deg": 20},
+    "identify": {"max_yaw_deg": 45, "max_pitch_deg": 30},
+    "search": {"max_yaw_deg": 70, "max_pitch_deg": 40}
+  },
+  "live": {
+    "max_faces": 6,
+    "min_track_iou": 0.25,
+    "max_gap_ms": 800
+  }
+}

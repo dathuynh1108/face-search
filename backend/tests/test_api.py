@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from face_search import calibration
-from face_search.domain import ENCODER, PIPELINE_ID, Encoder
+from face_search.domain import ENCODER, PIPELINE_ID, PROTOCOL, Encoder, Protocol
 from face_search.main import create_app
 from face_search.service import Service
 from face_search.settings import Settings
@@ -134,7 +134,9 @@ def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch, refe
     reference = 4 * reference_row
     # LVFace-B ranks row 0 first but its weakest frame scores ~0.415.
     # Keep the same experimental cutoffs for both encoders and test the abstention.
-    accepted = not (ENCODER is Encoder.LVFACE_B and reference_row == 0)
+    accepted = not (
+        ENCODER is Encoder.LVFACE_B and reference_row == 0 and PROTOCOL is not Protocol.FLIP
+    )
     policy = tmp_path / "policy.json"
     monkeypatch.setattr(
         "sys.argv",
@@ -202,7 +204,9 @@ def test_pretrained_gallery_round_trip(isolated_dsn, tmp_path, monkeypatch, refe
         profile = f"{API}/people/{person}"
         cover = profile + "/photos/" + created.json()["added_photo_ids"][0]
         portrait = client.get(cover)
-        assert portrait.headers["content-type"] == "image/jpeg"
+        assert portrait.headers["content-type"] == (
+            "image/jpeg" if PROTOCOL is Protocol.LEGACY else "image/png"
+        )
         assert portrait.content != jpeg(reference)[1]
         assert client.delete(cover).json()["error"]["code"] == "LAST_PHOTO"
         decision = compare("identify", reference_row)

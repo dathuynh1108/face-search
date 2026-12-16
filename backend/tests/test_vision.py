@@ -8,9 +8,12 @@ import numpy as np
 import pytest
 import torch
 from PIL import Image, ImageOps
+from skimage.transform import SimilarityTransform
 from torch import nn
 
-from face_search.domain import Code, Face, Problem, Upload
+from face_search.domain import Code, Face, Mode, Problem, Protocol, Upload
+from face_search.domain import Encoder as Model
+from face_search.pose import pose_issue, rotation_angles
 from face_search.vision import Vision
 
 _TARGET = np.array(
@@ -213,6 +216,87 @@ def test_quality_reasons_and_geometry(gpu, fixture, reason):
     assert encoder.batches == []
 
 
+@pytest.mark.parametrize(
+    "mode,yaw,pitch",
+    [(None, 35, 25), (Mode.SEARCH, 70, 40), (Mode.IDENTIFY, 45, 30), (Mode.VERIFY, 20, 20)],
+)
+def test_pose_limits_are_inclusive(mode, yaw, pitch):
+    for sign in (-1, 1):
+        assert pose_issue(sign * yaw, sign * pitch, mode) is None
+        assert pose_issue(sign * (yaw + 0.1), 0, mode) is Code.EXCESSIVE_YAW
+        assert pose_issue(0, sign * (pitch + 0.1), mode) is Code.EXCESSIVE_PITCH
+
+
+def _columns(yaw, pitch):
+    y, p = math.radians(yaw), math.radians(pitch)
+    return [
+        math.cos(y),
+        0,
+        -math.sin(y),
+        math.sin(y) * math.sin(p),
+        math.cos(p),
+        math.cos(y) * math.sin(p),
+    ]
+
+
+def test_rotation_angles_and_degenerate_output(gpu):
+    cases = [(24, -18), (-51, 25), (0, 0), (90, 12)]
+    batch = torch.tensor([_columns(*case) for case in cases], device=gpu)
+    assert torch.allclose(rotation_angles(batch), batch.new_tensor(cases), atol=1e-4)
+    for bad in (torch.zeros_like(batch), torch.full_like(batch, float("nan"))):
+        with pytest.raises(Problem) as error:
+            rotation_angles(bad)
+        assert error.value.code is Code.MODEL_UNAVAILABLE
+
+
+class _Pose(nn.Module):
+    def __init__(self, values):
+        super().__init__()
+        self.values = values
+        self.batches = []
+
+    def forward(self, images):
+        assert not self.training and torch.is_inference_mode_enabled()
+        assert images.device.type in {"cuda", "mps"} and images.shape[1:] == (3, 224, 224)
+        self.batches.append(len(images))
+        return images.new_tensor([_columns(*pair) for pair in self.values[: len(images)]])
+
+
+def test_pose_filter_uses_mode_and_excludes_rejected_faces_before_encoding(gpu):
+    pose = _Pose([(54, 1), (0, -24), (4, 3)])
+    encoder = Encoder()
+    vision = Vision(_detector_for_video(gpu), encoder, gpu, b"test", pose=pose)
+    photo = _upload(Image.fromarray(_image()), "JPEG")
+    assert vision.process([photo], webcam=False) == [Code.EXCESSIVE_YAW]
+    assert not encoder.batches
+    identify = vision.process([photo] * 3, webcam=True)
+    verify = vision.process([photo] * 3, webcam=True, mode=Mode.VERIFY)
+    search = vision.process([photo] * 3, webcam=True, mode=Mode.SEARCH)
+    assert identify[0] is Code.EXCESSIVE_YAW and isinstance(identify[1], Face)
+    assert verify[:2] == [Code.EXCESSIVE_YAW, Code.EXCESSIVE_PITCH]
+    assert isinstance(verify[2], Face) and all(isinstance(item, Face) for item in search)
+    assert pose.batches == [1, 3, 3, 3]
+    assert [len(batch) for batch in encoder.batches] == [2, 1, 3]
+
+
+def test_live_pose_keeps_boxes_and_encodes_only_the_good_track(gpu):
+    detector = _detector_for_video(gpu)
+    offsets = torch.tensor([[-165, 0], [165, 0]], device=gpu)
+    detector.boxes = detector.boxes[:1] + offsets.repeat(1, 2)
+    detector.landmarks = detector.landmarks[:1] + offsets[:, None, :]
+    detector.scores = torch.tensor([[0.99, 0.98]], device=gpu)
+    pose = _Pose([(1, -39), (5, 0)])
+    encoder = Encoder()
+    vision = Vision(detector, encoder, gpu, b"test", pose=pose)
+    photo = _upload(Image.fromarray(_image()), "JPEG")
+    preview = vision.live(photo, recognize=False)
+    assert not pose.batches and not encoder.batches
+    first, second = vision.live(photo, recognize=True)
+    assert first.box == preview[0].box and second.box == preview[1].box
+    assert first.sample is Code.EXCESSIVE_PITCH and isinstance(second.sample, Face)
+    assert pose.batches == [2] and len(encoder.batches[0]) == 1
+
+
 def test_nonfinite_encoder_result_is_a_model_error(gpu):
     vision = Vision(_detector_for_video(gpu), Encoder(invalid=True), gpu, b"test key")
     with pytest.raises(Problem) as problem:
@@ -244,6 +328,90 @@ def test_enrollment_portrait_and_orientation_normalized_content_mac(gpu):
 def test_cpu_is_rejected():
     with pytest.raises(ValueError, match="MPS or CUDA"):
         Vision(nn.Identity(), nn.Identity(), torch.device("cpu"), b"test key")
+
+
+@pytest.mark.parametrize(
+    ("model", "protocol"),
+    [
+        (Model.ARCFACE, Protocol.SINGLE),
+        (Model.ARCFACE, Protocol.FLIP),
+        (Model.LVFACE_B, Protocol.SINGLE),
+        (Model.LVFACE_B, Protocol.FLIP),
+        (Model.AURAFACE, Protocol.SINGLE),
+    ],
+)
+def test_reference_alignment_scaling_and_lossless_portrait(gpu, model, protocol):
+    encoder = Encoder()
+    detector = _detector_for_video(gpu)
+    vision = Vision(detector, encoder, gpu, b"test", model=model, protocol=protocol)
+    rgb = _image()
+    photo = _upload(Image.fromarray(rgb))
+    face = vision.process([photo], webcam=False)[0]
+    assert isinstance(face, Face)
+    src = (detector.landmarks[0, 0].cpu().numpy() - np.array([0, 80], np.float32)) / 2
+    dest = _TARGET.copy()
+    if protocol is Protocol.FLIP:
+        dest[:, 0] = np.array([30.2946, 65.5318, 48.0252, 33.5493, 62.7299], np.float32) + 8
+    transform = SimilarityTransform.from_estimate(src, dest)
+    assert transform
+    bgr = cv2.warpAffine(rgb[:, :, ::-1], transform.params[:2], (112, 112), borderValue=0.0)
+    aligned = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    with Image.open(BytesIO(face.portrait)) as image:
+        assert image.format == "PNG"
+        np.testing.assert_array_equal(np.array(image), aligned)
+    if model is Model.AURAFACE:
+        expected = cv2.dnn.blobFromImages([bgr], 1 / 127.5, (112, 112), (127.5,) * 3, swapRB=True)
+    else:
+        views = [aligned, np.fliplr(aligned)] if protocol is Protocol.FLIP else [aligned]
+        expected = (np.stack(views).astype(np.float32).transpose(0, 3, 1, 2) / 255 - 0.5) / 0.5
+    np.testing.assert_allclose(encoder.batches[0].cpu().numpy(), expected, atol=1e-7)
+
+
+def test_flip_fuses_raw_views_per_face_before_normalization(gpu):
+    class UnequalOutputs(nn.Module):
+        def forward(self, inputs):
+            assert inputs.shape == (4, 3, 112, 112)
+            assert torch.equal(inputs[1::2], inputs[::2].flip(-1))
+            assert not torch.equal(inputs[0], inputs[2])
+            vectors = inputs.new_zeros((4, 512))
+            vectors[:, :2] = inputs.new_tensor([[3, 0], [0, 4], [0, -3], [4, 0]])
+            return vectors
+
+    vision = Vision(nn.Identity(), UnequalOutputs(), gpu, b"test", protocol=Protocol.FLIP)
+    crops = [torch.rand(3, 112, 112, device=gpu) * 255 for _ in range(2)]
+    encoded = vision._encode(crops)
+    torch.testing.assert_close(encoded[:, :2], encoded.new_tensor([[0.6, 0.8], [0.8, -0.6]]))
+
+
+def test_protocol_ids_are_distinct_and_reject_unsupported_combinations():
+    ids = {p.pipeline_id(m) for p in Protocol for m in Model if p.supports(m)}
+    assert len(ids) == 8
+    with pytest.raises(ValueError, match="AuraFace"):
+        Protocol.FLIP.pipeline_id(Model.AURAFACE)
+
+
+def test_ijb_template_weights_raw_features_and_averages_within_media(gpu):
+    class SumEncoder(nn.Module):
+        def forward(self, batch):
+            vectors = batch.new_zeros((len(batch), 512))
+            vectors[:, :2] = batch[:, :2, 0, 0]
+            return vectors
+
+    def sample(red, green, score):
+        crop = torch.full((3, 112, 112), 127.5, device=gpu)
+        crop[0].fill_(red)
+        crop[1].fill_(green)
+        return crop, crop.new_tensor(score)
+
+    vision = Vision(nn.Identity(), SumEncoder(), gpu, b"test", protocol=Protocol.FLIP)
+    video = [sample(255, 127.5, 0.5), sample(127.5, 191.25, 1.0)]
+    still = [sample(127.5, 255, 0.75)]
+    pooled = vision.ijb_template([video, still])
+    # Mean of [1,0] and [0,1] plus one still [0,1.5]. Normalize only once.
+    expected = pooled.new_tensor([0.5, 2.0])
+    torch.testing.assert_close(pooled[:2], expected / expected.norm())
+    with pytest.raises(ValueError):
+        vision.ijb_template([[]])
 
 
 def test_decode_valid_grayscale_and_opaque_png():

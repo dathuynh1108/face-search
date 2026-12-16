@@ -3,3 +3,9 @@
 !uv.lock
 !face_search/
 !face_search/**/*.py
+!NOTICE-networks.md
+!config/
+config/*
+!config/pipeline.json
+!config/lvface-b-flip-pose.json
+!config/lvface-b-flip-pose.mps.experimental.json

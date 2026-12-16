@@ -219,7 +219,7 @@ export interface components {
          * Code
          * @enum {string}
          */
-        Code: "BAD_MULTIPART" | "UNAUTHORIZED" | "ORIGIN_DENIED" | "NOT_FOUND" | "DUPLICATE_IMAGE" | "PHOTO_LIMIT" | "GALLERY_LIMIT" | "LAST_PHOTO" | "KEY_REUSED" | "RESULT_REMOVED" | "GALLERY_CHANGED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA" | "INVALID_INPUT" | "INVALID_IMAGE" | "CONFIRMATION_REQUIRED" | "NO_FACE" | "MULTIPLE_FACES" | "WEAK_DETECTION" | "FACE_TOO_SMALL" | "INVALID_LANDMARKS" | "TILTED_FACE" | "TOO_DARK" | "TOO_BRIGHT" | "BLURRY" | "UNSTABLE" | "BUSY" | "MODEL_UNAVAILABLE" | "STORE_UNAVAILABLE" | "NOT_CALIBRATED" | "TIMEOUT" | "INTERNAL_ERROR";
+        Code: "BAD_MULTIPART" | "UNAUTHORIZED" | "ORIGIN_DENIED" | "NOT_FOUND" | "DUPLICATE_IMAGE" | "PHOTO_LIMIT" | "GALLERY_LIMIT" | "LAST_PHOTO" | "KEY_REUSED" | "RESULT_REMOVED" | "GALLERY_CHANGED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA" | "INVALID_INPUT" | "INVALID_IMAGE" | "CONFIRMATION_REQUIRED" | "NO_FACE" | "MULTIPLE_FACES" | "WEAK_DETECTION" | "FACE_TOO_SMALL" | "INVALID_LANDMARKS" | "TILTED_FACE" | "EXCESSIVE_YAW" | "EXCESSIVE_PITCH" | "TOO_DARK" | "TOO_BRIGHT" | "BLURRY" | "UNSTABLE" | "BUSY" | "MODEL_UNAVAILABLE" | "STORE_UNAVAILABLE" | "NOT_CALIBRATED" | "TIMEOUT" | "INTERNAL_ERROR";
         /** Empty */
         Empty: {
             /**
@@ -1427,6 +1427,7 @@ export interface operations {
                 };
                 content: {
                     "image/jpeg": string;
+                    "image/png": string;
                 };
             };
             /** @description Bad Request */

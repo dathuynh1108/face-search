@@ -1,4 +1,4 @@
-"""Re-encode active ArcFace portraits in a fresh LVFace-B gallery. Dry-run by default."""
+"""Re-encode active aligned portraits in a fresh gallery. Dry-run by default."""
 
 import argparse
 import hmac
@@ -15,21 +15,18 @@ from pgvector.psycopg import register_vector
 from PIL import Image
 from psycopg.rows import namedtuple_row
 
-from .artifacts import load_vision
+from .artifacts import ENCODERS, load_vision
 from .domain import (
     CONSENT_VERSION,
-    ENCODER,
     MAX_PEOPLE,
     MAX_PHOTOS,
-    PIPELINE_IDS,
-    Encoder,
+    PIPELINE_ID,
     Problem,
 )
 from .settings import Settings
 from .vision import Vision
 
-SOURCE = PIPELINE_IDS[Encoder.ARCFACE]
-TARGET = PIPELINE_IDS[Encoder.LVFACE_B]
+TARGET = PIPELINE_ID
 
 
 class MigrationError(Exception):
@@ -65,10 +62,10 @@ def _read(conn: psycopg.Connection) -> _Enrollment:
     return _Enrollment(people, photos, receipts)
 
 
-def _source(conn: psycopg.Connection) -> tuple[int, _Enrollment]:
+def _source(conn: psycopg.Connection) -> tuple[str, int, _Enrollment]:
     state = conn.execute("SELECT pipeline_id, revision FROM gallery WHERE id=1").fetchone()
-    if not state or state[0] != SOURCE:
-        raise MigrationError("Expected an ArcFace source gallery.")
+    if not state or state[0] not in ENCODERS or state[0] == TARGET:
+        raise MigrationError("Expected a recognized source with a different pipeline.")
     data = _read(conn)
     if not 1 <= len(data.people) <= MAX_PEOPLE:
         raise MigrationError("The source is empty or exceeds the gallery limit.")
@@ -83,11 +80,11 @@ def _source(conn: psycopg.Connection) -> tuple[int, _Enrollment]:
         raise MigrationError("A live receipt references a missing photo.")
     count = conn.execute(
         "SELECT count(*) FROM templates WHERE pipeline_id=%s AND photo_id=ANY(%s::uuid[])",
-        (SOURCE, [f.id for f in data.photos]),
+        (state[0], [f.id for f in data.photos]),
     ).fetchone()[0]
     if count != len(data.photos):
         raise MigrationError("Missing or incompatible source templates.")
-    return state[1], data
+    return state[0], state[1], data
 
 
 def _check_empty(conn: psycopg.Connection) -> None:
@@ -99,7 +96,7 @@ def _check_empty(conn: psycopg.Connection) -> None:
     """,
         (TARGET,),
     ).fetchone():
-        raise MigrationError("The destination must be an unused LVFace-B gallery.")
+        raise MigrationError(f"The destination must be an unused gallery for {TARGET}.")
 
 
 @torch.inference_mode()
@@ -108,8 +105,8 @@ def _encode(vision: Vision, photos: list[tuple]) -> np.ndarray:
     for batch in batched(photos, 3):
         crops = []
         for photo in batch:
-            # These JPEGs already contain aligned RGB faces. A second alignment moves landmarks.
-            with Image.open(BytesIO(photo.portrait), formats=["JPEG"]) as image:
+            # Stored portraits are already aligned. A second warp would move the landmarks.
+            with Image.open(BytesIO(photo.portrait), formats=["JPEG", "PNG"]) as image:
                 if image.size != (112, 112) or image.mode != "RGB":
                     raise MigrationError("Expected a 112 by 112 RGB enrollment portrait.")
                 rgb = torch.from_numpy(np.array(image, copy=True))
@@ -162,8 +159,6 @@ def _publish(conn: psycopg.Connection, data: _Enrollment, vectors: np.ndarray) -
 def migrate(
     settings: Settings, source_dsn: str, source_key: bytes, *, apply: bool
 ) -> tuple[int, int]:
-    if ENCODER is not Encoder.LVFACE_B:
-        raise MigrationError("Select FACE_ENCODER=lvface-b.")
     # MACs were computed over full uploads, which cannot be recovered from the aligned crops.
     if not hmac.compare_digest(source_key, settings.mac_key):
         raise MigrationError("Both galleries must use the same upload MAC key.")
@@ -174,7 +169,7 @@ def migrate(
         src.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         dst.execute("SET TRANSACTION READ ONLY")
         _check_empty(dst)
-        revision, data = _source(src)
+        source_id, revision, data = _source(src)
 
     # Do GPU work outside both transactions. Recheck enrollment and expiry under the writer locks.
     vectors = _encode(load_vision(settings), data.photos)
@@ -188,7 +183,7 @@ def migrate(
             dst.execute("SET LOCAL lock_timeout='3s'")
             dst.execute("SELECT revision FROM gallery WHERE id=1 FOR UPDATE")
             _check_empty(dst)
-            if _source(src) != (revision, data):
+            if _source(src) != (source_id, revision, data):
                 raise MigrationError("Source gallery changed. Retry the migration.")
             _publish(dst, data, vectors)
     return len(data.people), len(data.photos)
@@ -213,7 +208,7 @@ def main() -> None:
         # Database errors may contain connection details, portrait bytes and names.
         parser.exit(1, f"Migration failed ({type(exc).__name__}).\n")
     action = "Committed" if args.apply else "Dry run completed for"
-    print(f"{action} {people} profiles and {photos} LVFace-B templates.")
+    print(f"{action} {people} profiles and {photos} templates for {TARGET}.")
 
 
 if __name__ == "__main__":

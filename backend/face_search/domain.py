@@ -1,35 +1,33 @@
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from .pipeline import LIVE_FACE_LIMIT as LIVE_FACE_LIMIT
+from .pipeline import PIPELINE_IDS as PIPELINE_IDS
+from .pipeline import Encoder as Encoder
+from .pipeline import PipelineConfig
+from .pipeline import PoseFilter as PoseFilter
+from .pipeline import Protocol as Protocol
+
 if TYPE_CHECKING:
     import numpy as np
     import torch
 
 
-class Encoder(StrEnum):
-    ARCFACE = "arcface"
-    AURAFACE = "auraface"
-    LVFACE_B = "lvface-b"
-
-
-ENCODER = Encoder(os.environ.get("FACE_ENCODER", "arcface"))
-PIPELINE_IDS = {
-    Encoder.ARCFACE: "retina-r50-arc-ir100-v1",
-    Encoder.AURAFACE: "retina-r50-aura-ir100-v1",
-    Encoder.LVFACE_B: "retina-r50-lvface-b-glint360k-v1",
-}
-PIPELINE_ID = PIPELINE_IDS[ENCODER]
+PIPELINE_CONFIG = PipelineConfig.from_env()
+GATES_SHA256 = PIPELINE_CONFIG.gates_sha256
+ENCODER = PIPELINE_CONFIG.encoder
+PROTOCOL = PIPELINE_CONFIG.protocol
+POSE_FILTER = PIPELINE_CONFIG.pose_filter
+PIPELINE_ID = PROTOCOL.pipeline_id(ENCODER)
 CONSENT_VERSION = "pilot-v1"
 MAX_PEOPLE = 1_000
 MAX_PHOTOS = 5
 DIMENSIONS = 512
-LIVE_FACE_LIMIT = 6
 type Box = tuple[float, float, float, float]
 
 
@@ -62,6 +60,8 @@ class Code(StrEnum):
     FACE_TOO_SMALL = "FACE_TOO_SMALL"
     INVALID_LANDMARKS = "INVALID_LANDMARKS"
     TILTED_FACE = "TILTED_FACE"
+    EXCESSIVE_YAW = "EXCESSIVE_YAW"
+    EXCESSIVE_PITCH = "EXCESSIVE_PITCH"
     TOO_DARK = "TOO_DARK"
     TOO_BRIGHT = "TOO_BRIGHT"
     BLURRY = "BLURRY"

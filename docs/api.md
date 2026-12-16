@@ -19,6 +19,8 @@ The [LiveFrame schema](../backend/face_search/contracts.py) returns `faces` with
 
 For Search and Identify the worker associates detections from adjacent samples when the overlap is unambiguous in both directions and IoU is at least 0.25. A missing track, competing association, quality failure, gallery revision or gap over 800 ms resets the evidence. At most two prior embeddings per track remain in memory between messages. The third usable frame triggers the existing Identify thresholds, cross-frame consistency and distinct-person margin checks. The next update recomputes the decision. Interrupting the socket discards session history. A close after acceptance uses 4000 plus the HTTP error number, with a short error code as the reason.
 
+With the [head pose filter](recognition-protocols.md#head-pose) enabled, a rejected face retains its box and returns `quality` with `EXCESSIVE_YAW` or `EXCESSIVE_PITCH`. The live name always follows Identify limits. The Search button applies a wider range. Verify preview shows boxes only. Actual verification checks pose during capture. Angles and head crops stay private to the worker.
+
 ## Endpoints
 
 | Method and path | Input | Success |
@@ -28,7 +30,7 @@ For Search and Identify the worker associates detections from adjacent samples w
 | `GET /gallery` | No parameters | 200 with gallery state and mode availability, as shown below |
 | `GET /people` | Optional `q`, 1–80 characters. `limit` defaults to 20 and accepts 1–50. Optional `cursor`. | 200 with `{items: PersonSummary[], next_cursor: string or null}` |
 | `GET /people/{person_id}` | Person ID | 200 with `PersonDetail` |
-| `GET /people/{person_id}/photos/{photo_id}` | Both IDs must refer to the same profile | 200 with a 112×112 `image/jpeg` with metadata removed |
+| `GET /people/{person_id}/photos/{photo_id}` | Both IDs must refer to the same profile | 200 with a metadata-free 112×112 crop, `image/png` for new reference enrollments or `image/jpeg` for legacy portraits |
 | `POST /photos/inspect` | Exactly one `image` file and `consent_confirmed=true` | 200 with `{box: [x,y,w,h]}` on the orientation-corrected image. Each value is in [0,1] with the origin at the top left. The image is discarded. |
 | `POST /people` | `display_name`, `photos`, both confirmations, and an idempotency key | 201 with `WriteResult`. Creates the person and photos in one transaction. |
 | `POST /people/{person_id}/photos` | `photos`, both confirmations, and an idempotency key | 200 with `WriteResult`. Preserves the profile name and expiration. |

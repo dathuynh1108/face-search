@@ -7,13 +7,18 @@ FastAPI and PyTorch run in one Python 3.12 worker per GPU. Use native Apple Sili
 | Path | Responsibility |
 | --- | --- |
 | [main.py](face_search/main.py), [uploads.py](face_search/uploads.py) | Operator access, origin checks and bounded multipart handling |
-| [service.py](face_search/service.py) | One running and one waiting upload, request deadlines and cache invalidation |
+| [service.py](face_search/service.py) | Enrollment, capture, gallery revisions and cache invalidation |
+| [worker.py](face_search/worker.py) | One GPU thread, one waiting request, deadlines, cancellation and shutdown |
+| [pipeline.py](face_search/pipeline.py), [pipeline and policy JSON](config/) | Validated model selection, capture gates, tracking and per-mode thresholds |
 | [networks.py](face_search/networks.py), [artifacts.py](face_search/artifacts.py) | RetinaFace R50, iResNet-100 or [LVFace-B](../docs/lvface.md), strict loading and warm-up |
 | [vision.py](face_search/vision.py) | Decode, letterbox, face selection, five-point alignment, quality checks and normalized embeddings |
+| [pose.py](face_search/pose.py) | Optional 6DRepNet head crops, rotation decoding and per-mode yaw and pitch limits |
 | [matching.py](face_search/matching.py), [calibration.py](face_search/calibration.py) | Exact matching and separate operating points for each mode |
 | [store.py](face_search/store.py), [migrations](migrations/) | Atomic writes, idempotency, expiry, deletion, revisions and the SQL scoring reference |
 
 ## Checks
+
+See [encoder protocols](../docs/recognition-protocols.md) for the reference bundles. Select a [pipeline file](POLICY.md#pipeline-and-threshold-files) with `FACE_PIPELINE_CONFIG` and set `FACE_TEST_MODELS` to the matching bundle. The existing `FACE_ENCODER`, `FACE_PROTOCOL` and `FACE_POSE` variables also work when no explicit pipeline file is selected. The [capture study](../docs/capture.md) and [QMUL study](../docs/qmul.md) exercise different parts of the same implementation.
 
 Run from this directory. Set `FACE_TEST_DSN` to an **isolated disposable database** with permission to install pgvector and create schemas. Tests create a random schema per case and remove it on exit. Leave this variable unset to skip database tests. The trained integration test also needs `FACE_TEST_MODELS` and `FACE_TEST_DEVICE`.
 

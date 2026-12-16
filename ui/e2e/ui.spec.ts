@@ -38,6 +38,13 @@ test('LVFace trial is labeled in the camera and gallery', async ({ page }) => {
   await expect(encoder).toBeVisible();
 });
 
+test('the camera identifies the LVFace flip gallery', async ({ page }) => {
+  await mockApi(page, { pipeline: 'retina-r50-lvface-b-glint360k-flip-v2' });
+  await page.goto('/');
+  await signIn(page);
+  await expect(page.getByText('LVFace-B · Vision Transformer · Flip test')).toBeVisible();
+});
+
 test('sign-in, live preview, capture, and all three modes', async ({ page, isMobile }, testInfo) => {
   const api = await mockApi(page);
   const runtimeErrors: string[] = [];
@@ -263,6 +270,31 @@ test('gallery opens a profile, deletes one photo, then deletes the profile', asy
   await expect(page.getByRole('button', { name: /View profile for Fixture Alpha/ })).toHaveCount(0);
   expect(api.deletes[1]).toBe(`/api/v1/people/${alphaId}`);
   expect(api.unexpected).toEqual([]);
+});
+
+test('live pose feedback stays with the corresponding face', async ({ page }) => {
+  await mockApi(page);
+  await page.routeWebSocket('**/api/v1/live', socket => {
+    socket.onMessage(data => {
+      if (typeof data === 'string') return socket.send(JSON.stringify({ ready: true }));
+      socket.send(JSON.stringify({ faces: [
+        { track_id: 1, box: [.1, .25, .2, .45], status: 'quality', reason: 'EXCESSIVE_YAW' },
+        { track_id: 2, box: [.7, .25, .2, .45], status: 'quality', reason: 'EXCESSIVE_PITCH' },
+      ] }));
+    });
+  });
+  await page.goto('/');
+  await signIn(page);
+  await page.getByRole('button', { name: 'Start camera' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Start camera' });
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Start camera' }).click();
+  await expect(page.locator('.face-box[data-track="1"]')).toHaveText('Face the camera');
+  await expect(page.locator('.face-box[data-track="2"]')).toHaveText('Level your chin');
+  const panel = page.getByRole('complementary', { name: 'Live results' });
+  await expect(panel.getByText('Turn your face toward the camera.')).toBeVisible();
+  await expect(panel.getByText('Keep your chin level and look at the camera.')).toBeVisible();
+  await expect(panel.getByText('Unknown')).toHaveCount(0);
 });
 
 test('live identification mirrors both boxes, clears stale names and stops on tab change', async ({ page }) => {

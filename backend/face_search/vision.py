@@ -7,23 +7,29 @@ import os
 import struct
 from io import BytesIO
 
+import cv2
 import numpy as np
 import torch
 from PIL import Image, ImageCms, ImageOps
+from skimage.transform import SimilarityTransform
 from torch import Tensor, nn
 from torch.nn import functional as F
 
 from .domain import (
     DIMENSIONS,
-    LIVE_FACE_LIMIT,
     MAX_PHOTOS,
+    PIPELINE_CONFIG,
     Box,
     Code,
+    Encoder,
     Face,
+    Mode,
     Observation,
     Problem,
+    Protocol,
     Upload,
 )
+from .pose import estimate_pose, pose_issue
 
 _DETECTOR_SIDE = 640
 _CROP_SIDE = 112
@@ -43,7 +49,15 @@ _ARCFACE_LANDMARKS = (
 
 class Vision:
     def __init__(
-        self, detector: nn.Module, encoder: nn.Module, device: torch.device, mac_key: bytes
+        self,
+        detector: nn.Module,
+        encoder: nn.Module,
+        device: torch.device,
+        mac_key: bytes,
+        *,
+        protocol: Protocol = Protocol.LEGACY,
+        model: Encoder = Encoder.ARCFACE,
+        pose: nn.Module | None = None,
     ) -> None:
         if device.type not in {"cuda", "mps"}:
             raise ValueError("Face inference requires an MPS or CUDA device")
@@ -52,7 +66,12 @@ class Vision:
 
         self.detector = detector.to(device).eval()
         self.encoder = encoder.to(device).eval()
+        self.pose = pose.to(device).eval() if pose is not None else None
         self.device = device
+        if not protocol.supports(model):
+            raise ValueError("Unsupported encoder protocol")
+        self.protocol = protocol
+        self.model = model
         self.mac_key = mac_key
         self._bgr_mean = torch.tensor((104, 117, 123), dtype=torch.float32, device=device)[
             :, None, None
@@ -64,14 +83,16 @@ class Vision:
         self._target = torch.tensor(_ARCFACE_LANDMARKS, dtype=torch.float32, device=device)
 
     @torch.inference_mode()
-    def process(self, files: list[Upload], *, webcam: bool) -> list[Face | Code]:
+    def process(
+        self, files: list[Upload], *, webcam: bool, mode: Mode = Mode.IDENTIFY
+    ) -> list[Face | Code]:
         if (webcam and len(files) != 3) or (not webcam and not 1 <= len(files) <= MAX_PHOTOS):
             raise Problem(Code.INVALID_INPUT)
 
         decoded = [self._decode(upload, webcam, index) for index, upload in enumerate(files)]
         try:
             if webcam:
-                return self._infer(decoded, webcam=True)
+                return self._infer(decoded, webcam=True, mode=mode)
             return [self._infer([image], webcam=False)[0] for image in decoded]
         except RuntimeError as exc:
             raise Problem(Code.MODEL_UNAVAILABLE) from exc
@@ -171,14 +192,22 @@ class Vision:
 
         return images, scales, offsets, boxes, scores, landmarks
 
-    def _infer(self, decoded: list[np.ndarray], *, webcam: bool) -> list[Face | Code]:
+    def _infer(
+        self, decoded: list[np.ndarray], *, webcam: bool, mode: Mode = Mode.IDENTIFY
+    ) -> list[Face | Code]:
         images, scales, offsets, boxes, scores, landmarks = self._detect(decoded)
         results: list[Face | Code] = [Code.NO_FACE] * len(images)
         crops: list[Tensor] = []
         selected: list[tuple[int, Tensor]] = []
         for index, image in enumerate(images):
             candidate = self._candidate(
-                image, boxes[index], scores[index], landmarks[index], scales[index], offsets[index]
+                image,
+                boxes[index],
+                scores[index],
+                landmarks[index],
+                scales[index],
+                offsets[index],
+                decoded[index],
             )
             if isinstance(candidate, Code):
                 results[index] = candidate
@@ -190,8 +219,12 @@ class Vision:
         if not crops:
             return results
 
-        embeddings = self._encode(crops)
+        regions = [(decoded[index], box) for index, box in selected]
+        embeddings = self._screen_and_encode(crops, regions, mode if webcam else None)
         for (index, box), crop, embedding in zip(selected, crops, embeddings, strict=True):
+            if isinstance(embedding, Code):
+                results[index] = embedding
+                continue
             height, width = decoded[index].shape[:2]
             normalized_box = self._normalized_box(box, width, height)
             portrait = b""
@@ -205,20 +238,73 @@ class Vision:
             results[index] = Face(normalized_box, portrait, content_mac, embedding)
         return results
 
+    def _screen_and_encode(
+        self, crops: list[Tensor], regions: list[tuple[np.ndarray, Tensor]], mode: Mode | None
+    ) -> list[Tensor | Code]:
+        if self.pose is None:
+            return list(self._encode(crops))
+        # Use the original head regions for pose, keeping the aligned recognition crops intact.
+        angles = estimate_pose(self.pose, regions, self.device)
+        issues = [pose_issue(yaw, pitch, mode) for yaw, pitch in angles.tolist()]
+        accepted = [crop for crop, issue in zip(crops, issues, strict=True) if issue is None]
+        vectors = iter(self._encode(accepted)) if accepted else iter(())
+        return [issue if issue is not None else next(vectors) for issue in issues]
+
     def _encode(self, crops: list[Tensor]) -> Tensor:
-        encoded = self.encoder(torch.stack(crops).div(127.5).sub(1))
+        return self._normalize(self._descriptors(crops))
+
+    def _descriptors(self, crops: list[Tensor]) -> Tensor:
+        """Keep the raw feature magnitude until all views of a template have been combined."""
+        batch = torch.stack(crops)
+        if self.protocol is Protocol.LEGACY:
+            inputs = batch.div(127.5).sub(1)
+        elif self.model is Encoder.AURAFACE:
+            # InsightFace blobFromImages with swapRB applied during alignment.
+            inputs = batch.sub(127.5).mul(1 / 127.5)
+        else:
+            if self.protocol is Protocol.FLIP:
+                # Preserve [face0, mirror0, face1, mirror1, ...] for multi-face batches.
+                batch = torch.stack((batch, batch.flip(-1)), dim=1).flatten(0, 1)
+            inputs = batch.div(255).sub(0.5).div(0.5)
+        encoded = self.encoder(inputs)
         if (
             not isinstance(encoded, Tensor)
-            or encoded.shape != (len(crops), DIMENSIONS)
+            or encoded.shape != (len(inputs), DIMENSIONS)
             or encoded.device != crops[0].device
             or encoded.dtype != torch.float32
         ):
             raise Problem(Code.MODEL_UNAVAILABLE)
+        if self.protocol is Protocol.FLIP:
+            # Both publishers add the two raw descriptors before unit normalization.
+            encoded = encoded[0::2] + encoded[1::2]
+        return encoded
+
+    @staticmethod
+    def _normalize(encoded: Tensor) -> Tensor:
         norms = torch.linalg.vector_norm(encoded, dim=1, keepdim=True)
         if not (torch.isfinite(encoded).all() & torch.isfinite(norms).all() & (norms > 1e-8).all()):
             raise Problem(Code.MODEL_UNAVAILABLE)
 
         return encoded / norms
+
+    @torch.inference_mode()
+    def ijb_template(self, media: list[list[tuple[Tensor, Tensor]]]) -> Tensor:
+        """Pool one known subject's aligned (crop, detection score) samples for evaluation.
+
+        Each inner list is a single video or a single still. Grouping is supplied by the
+        evaluation protocol. Never combine observations across live tracks.
+        """
+        if self.protocol is not Protocol.FLIP or not media or not all(media):
+            raise ValueError("IJB templates require the flip protocol and nonempty media")
+        features = []
+        for samples in media:
+            crops, scores = zip(*samples, strict=True)
+            weights = torch.stack(scores)
+            if weights.shape != (len(samples),) or not ((weights > 0) & (weights <= 1)).all():
+                raise ValueError("Expected one positive detection score per crop")
+            descriptors = self._descriptors(list(crops))
+            features.append((descriptors * weights[:, None]).mean(dim=0))
+        return self._normalize(torch.stack(features).sum(dim=0, keepdim=True))[0]
 
     @staticmethod
     def _normalized_box(box: Tensor, width: int, height: int) -> Box:
@@ -233,29 +319,38 @@ class Vision:
             image = images[0]
             height, width = decoded.shape[:2]
             observations: list[Observation] = []
-            crops, positions = [], []
-            for index in self._face_indices(boxes[0], scores[0], LIVE_FACE_LIMIT):
+            crops, positions, regions = [], [], []
+            for index in self._face_indices(boxes[0], scores[0], PIPELINE_CONFIG.live.max_faces):
                 box = self._source_box(image, boxes[0, index], scales[0], offsets[0])
                 rect = self._normalized_box(box, width, height)
                 if rect[2] <= 0 or rect[3] <= 0:
                     continue
                 crop = (
                     self._crop(
-                        image, box, scores[0, index], landmarks[0, index], scales[0], offsets[0]
+                        image,
+                        box,
+                        scores[0, index],
+                        landmarks[0, index],
+                        scales[0],
+                        offsets[0],
+                        decoded,
                     )
                     if recognize
                     else None
                 )
                 if isinstance(crop, Tensor):
                     positions.append(len(observations))
+                    regions.append((decoded, box))
                     crops.append(crop)
                     observations.append(Observation(rect, None))
                 else:
                     observations.append(Observation(rect, crop))
             if crops:
-                for pos, vector in zip(positions, self._encode(crops), strict=True):
+                embeddings = self._screen_and_encode(crops, regions, Mode.IDENTIFY)
+                for pos, vector in zip(positions, embeddings, strict=True):
                     rect = observations[pos].box
-                    observations[pos] = Observation(rect, Face(rect, b"", b"", vector))
+                    sample = vector if isinstance(vector, Code) else Face(rect, b"", b"", vector)
+                    observations[pos] = Observation(rect, sample)
             return observations
         except RuntimeError as exc:
             raise Problem(Code.MODEL_UNAVAILABLE) from exc
@@ -296,7 +391,7 @@ class Vision:
         sides = boxes[:, 2:] - boxes[:, :2]
         valid = (
             torch.isfinite(scores)
-            & (scores >= 0.80)
+            & (scores >= PIPELINE_CONFIG.detection.min_score)
             & (scores <= 1)
             & torch.isfinite(boxes).all(dim=1)
             & (sides > 0).all(dim=1)
@@ -315,7 +410,7 @@ class Vision:
                 .prod(dim=1)
             )
             iou = intersection / (areas + areas[best_index] - intersection)
-            valid = valid & (iou <= 0.40)
+            valid = valid & (iou <= PIPELINE_CONFIG.detection.nms_iou)
         return indices
 
     @staticmethod
@@ -341,12 +436,13 @@ class Vision:
         landmarks: Tensor,
         scale: Tensor,
         offset: Tensor,
+        decoded: np.ndarray,
     ) -> tuple[Tensor, Tensor] | Code:
         index = self._face_index(boxes, scores)
         if isinstance(index, Code):
             return index
         box = self._source_box(image, boxes[index], scale, offset)
-        crop = self._crop(image, box, scores[index], landmarks[index], scale, offset)
+        crop = self._crop(image, box, scores[index], landmarks[index], scale, offset, decoded)
         return crop if isinstance(crop, Code) else (box, crop)
 
     def _crop(
@@ -357,28 +453,50 @@ class Vision:
         landmarks: Tensor,
         scale: Tensor,
         offset: Tensor,
+        decoded: np.ndarray,
     ) -> Tensor | Code:
-        if score < 0.90:
+        capture = PIPELINE_CONFIG.capture
+        if score < capture.min_score:
             return Code.WEAK_DETECTION
         height, width = image.shape[-2:]
         bounds = image.new_tensor((width, height), dtype=torch.float32)
-        if (box[2:] - box[:2]).min() < 96:
+        if (box[2:] - box[:2]).min() < capture.min_face_side_px:
             return Code.FACE_TOO_SMALL
 
         points = (landmarks - offset) / scale
         if not (torch.isfinite(points) & (points >= 0) & (points < bounds)).all():
             return Code.INVALID_LANDMARKS
         eye_delta = points[1] - points[0]
-        if torch.linalg.vector_norm(eye_delta) < 32:
+        if torch.linalg.vector_norm(eye_delta) < capture.min_eye_distance_px:
             return Code.FACE_TOO_SMALL
-        if torch.atan2(eye_delta[1], eye_delta[0]).abs().rad2deg() > 20:
+        if torch.atan2(eye_delta[1], eye_delta[0]).abs().rad2deg() > capture.max_roll_deg:
             return Code.TILTED_FACE
 
-        crop = self._align(image, points)
+        crop = (
+            self._align(image, points)
+            if self.protocol is Protocol.LEGACY
+            else self._reference_crop(decoded, points)
+        )
         if crop is None:
             return Code.INVALID_LANDMARKS
         quality = self._quality(crop)
         return crop if quality is None else quality
+
+    def _reference_crop(self, decoded: np.ndarray, points: Tensor) -> Tensor | None:
+        """Follow InsightFace and ByteDance's uint8 OpenCV path on the decoded BGR image."""
+        target = np.array(_ARCFACE_LANDMARKS, dtype=np.float32)
+        if self.protocol is Protocol.FLIP:
+            # The IJB-C scripts construct the 96-pixel template first, then add 8 in FP32.
+            target[:, 0] = np.array([30.2946, 65.5318, 48.0252, 33.5493, 62.7299], np.float32) + 8
+        transform = SimilarityTransform.from_estimate(points.cpu().numpy(), target)
+        if not transform:
+            return None
+        matrix = transform.params[:2]
+        if not np.isfinite(matrix).all():
+            return None
+        aligned = cv2.warpAffine(decoded, matrix, (_CROP_SIDE, _CROP_SIDE), borderValue=0.0)
+        rgb = torch.from_numpy(cv2.cvtColor(aligned, cv2.COLOR_BGR2RGB))
+        return rgb.to(self.device, dtype=torch.float32).permute(2, 0, 1)
 
     def _align(self, image: Tensor, points: Tensor) -> Tensor | None:
         """Fit source-to-target similarity and sample with its inverse."""
@@ -415,9 +533,10 @@ class Vision:
     def _quality(self, crop: Tensor) -> Code | None:
         gray = (crop * self._gray_weights).sum(dim=0)
         mean = gray.mean()
-        if mean < 45:
+        capture = PIPELINE_CONFIG.capture
+        if mean < capture.min_luminance:
             return Code.TOO_DARK
-        if mean > 210:
+        if mean > capture.max_luminance:
             return Code.TOO_BRIGHT
         laplacian = (
             gray[2:, 1:-1]
@@ -426,13 +545,14 @@ class Vision:
             + gray[1:-1, :-2]
             - 4 * gray[1:-1, 1:-1]
         )
-        if laplacian.var(correction=0) < 60:
+        if laplacian.var(correction=0) < capture.min_laplacian_variance:
             return Code.BLURRY
         return None
 
-    @staticmethod
-    def _portrait(crop: Tensor) -> bytes:
+    def _portrait(self, crop: Tensor) -> bytes:
         pixels = crop.round().clamp(0, 255).to(torch.uint8).permute(1, 2, 0).cpu().numpy()
         buffer = BytesIO()
-        Image.fromarray(pixels).save(buffer, format="JPEG")
+        # Reference crops are already uint8. Retain those exact pixels for future encoders.
+        fmt = "JPEG" if self.protocol is Protocol.LEGACY else "PNG"
+        Image.fromarray(pixels).save(buffer, format=fmt)
         return buffer.getvalue()

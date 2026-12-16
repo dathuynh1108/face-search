@@ -26,6 +26,7 @@ _DETECTOR_URL = (
     "https://storage.openvinotoolkit.org/repositories/open_model_zoo/public/2022.1/"
     "retinaface-resnet50-pytorch/Resnet50_Final.pth"
 )
+_POSE_URL = "https://cloud.ovgu.de/s/Q67RnLDy6JKLRWm/download/6DRepNet_300W_LP_AFLW2000.pth"
 _ARCFACE_URL = (
     "https://huggingface.co/AIRI-Institute/HairFastGAN/resolve/47855f8ea72b02294649385211a1ae1fd7dcb58e/"
     "pretrained_models/ArcFace/backbone_r100.pth"
@@ -82,12 +83,13 @@ def prepare(output: Path, device_name: str, *, research_only: bool) -> dict:
         ARCFACE,
         AURAFACE,
         DETECTOR,
+        HEAD_POSE,
         LVFACE_B,
         Checkpoint,
         checked_device,
     )
     from face_search.artifacts import manifest as artifact_manifest
-    from face_search.domain import ENCODER, PIPELINE_ID, Encoder
+    from face_search.domain import ENCODER, PIPELINE_ID, POSE_FILTER, Encoder, PoseFilter
 
     if ENCODER in (Encoder.ARCFACE, Encoder.LVFACE_B) and not research_only:
         raise ValueError(f"{ENCODER} requires --research-only for non-commercial research")
@@ -104,6 +106,8 @@ def prepare(output: Path, device_name: str, *, research_only: bool) -> dict:
 
     output.mkdir(parents=True, exist_ok=True)
     _download(DETECTOR, output, url=_DETECTOR_URL, size=109_497_761)
+    if POSE_FILTER is PoseFilter.SIXD:
+        _download(HEAD_POSE, output, url=_POSE_URL, size=157_315_191)
     if ENCODER is Encoder.ARCFACE:
         _download(ARCFACE, output, url=_ARCFACE_URL, size=261_223_796)
     elif ENCODER is Encoder.LVFACE_B:

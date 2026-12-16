@@ -58,6 +58,8 @@
           "FACE_TOO_SMALL",
           "INVALID_LANDMARKS",
           "TILTED_FACE",
+          "EXCESSIVE_YAW",
+          "EXCESSIVE_PITCH",
           "TOO_DARK",
           "TOO_BRIGHT",
           "BLURRY",
@@ -2093,6 +2095,12 @@
           "200": {
             "content": {
               "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
                 "schema": {
                   "format": "binary",
                   "type": "string"

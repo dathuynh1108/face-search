@@ -68,7 +68,10 @@ def test_research_acknowledgement_before_preparing(tmp_path, monkeypatch, encode
     assert not output.exists()
 
 
-def test_lvface_preparation_is_pinned_and_isolated(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("pose", list(domain.PoseFilter))
+def test_lvface_preparation_is_pinned_and_isolated(tmp_path, monkeypatch, pose) -> None:
+    monkeypatch.setattr(domain, "POSE_FILTER", pose)
+    monkeypatch.setattr(artifacts, "POSE_FILTER", pose)
     encoder = domain.Encoder.LVFACE_B
     pipeline = domain.PIPELINE_IDS[encoder]
     monkeypatch.setattr(domain, "ENCODER", encoder)
@@ -90,6 +93,11 @@ def test_lvface_preparation_is_pinned_and_isolated(tmp_path, monkeypatch) -> Non
     path.unlink()
     result = prepare_models.prepare(tmp_path, "mps", research_only=True)
     assert result == json.loads(path.read_text()) == artifacts.manifest(pipeline)
+    if pose is domain.PoseFilter.SIXD:
+        assert calls.pop(1) == (artifacts.HEAD_POSE, prepare_models._POSE_URL, 157_315_191)
+        assert result["pose"]["sha256"] == artifacts.HEAD_POSE.sha256
+    else:
+        assert "pose" not in result
     assert calls == [
         (artifacts.DETECTOR, prepare_models._DETECTOR_URL, 109_497_761),
         (artifacts.LVFACE_B, prepare_models._LVFACE_B_URL, 455_445_494),
@@ -101,6 +109,8 @@ def test_lvface_preparation_is_pinned_and_isolated(tmp_path, monkeypatch) -> Non
 def test_aura_manifest_is_published_only_after_the_converted_sha_matches(
     tmp_path, monkeypatch, converted
 ) -> None:
+    monkeypatch.setattr(domain, "POSE_FILTER", domain.PoseFilter.OFF)
+    monkeypatch.setattr(artifacts, "POSE_FILTER", domain.PoseFilter.OFF)
     output = tmp_path / "models"
     output.mkdir()
     (output / "detector.pth").write_bytes(b"detector")

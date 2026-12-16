@@ -26,6 +26,8 @@ ERRORS = {
     Code.FACE_TOO_SMALL: (422, "Move closer to the camera."),
     Code.INVALID_LANDMARKS: (422, "Keep eyes, nose and mouth visible."),
     Code.TILTED_FACE: (422, "Keep the head upright."),
+    Code.EXCESSIVE_YAW: (422, "Turn your face toward the camera."),
+    Code.EXCESSIVE_PITCH: (422, "Keep your chin level with the camera."),
     Code.TOO_DARK: (422, "Increase the light on the face."),
     Code.TOO_BRIGHT: (422, "Reduce glare."),
     Code.BLURRY: (422, "Choose a sharper photo."),

@@ -27,12 +27,15 @@ services:
         condition: service_healthy
     environment:
       FACE_DEVICE: "cuda:0"
-      FACE_ENCODER: "${FACE_ENCODER:-arcface}"
+      FACE_PIPELINE_CONFIG:
+      FACE_ENCODER:
+      FACE_PROTOCOL:
+      FACE_POSE:
       FACE_DATABASE_URL: "postgresql://face_runtime:${FACE_DB_PASSWORD:?Set FACE_DB_PASSWORD in .env}@db:5432/face_search"
       FACE_TOKEN: "${FACE_TOKEN:-}"
       FACE_MAC_KEY: "${FACE_MAC_KEY:-}"
       FACE_MODELS: /models
-      FACE_POLICY: /policies/policy.json
+      FACE_POLICY: "${FACE_POLICY:-/policies/policy.json}"
       FACE_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
     ports:
       - "127.0.0.1:8100:8100"

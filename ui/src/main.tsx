@@ -182,8 +182,8 @@ function Operator({ token, initialGallery, signOut, expired }: {
           <button className="text-button" onClick={() => { changeTab('camera'); setNotice(''); }}>Camera search</button>
           <button className="text-button dismiss" aria-label="Dismiss notification" onClick={() => setNotice('')}>Dismiss</button>
         </div>}
-        {gallery?.pipeline_id === 'retina-r50-lvface-b-glint360k-v1' &&
-          <p className="muted">LVFace-B · Vision Transformer</p>}
+        {gallery?.pipeline_id.startsWith('retina-r50-lvface-b-glint360k-') &&
+          <p className="muted">LVFace-B · Vision Transformer{gallery.pipeline_id.endsWith('-flip-v2') ? ' · Flip test' : ''}</p>}
         {tab === 'camera' ? <Camera key={cameraKey} api={api} gallery={gallery} revision={revision} openProfile={openProfile}
           onAdd={() => openEnrollment()} refresh={refresh} handle={camera} initialPerson={verifyTarget} selectVerify={reopenPicker} /> :
           <section className="gallery-section" aria-label="Gallery">

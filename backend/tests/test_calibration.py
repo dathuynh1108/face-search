@@ -5,7 +5,7 @@ from uuid import UUID
 import pytest
 
 from face_search.calibration import Policies, main
-from face_search.domain import PIPELINE_ID, Code, Mode, Problem
+from face_search.domain import PIPELINE_ID, POSE_FILTER, Code, Mode, PoseFilter, Problem
 
 
 def run(monkeypatch, *args):
@@ -60,6 +60,13 @@ def test_experimental_cli_enables_three_independent_modes_only_when_explicit(
     assert error.value.code is Code.NOT_CALIBRATED
 
     artifact = json.loads(output.read_bytes())
+    assert artifact["pose_filter"] == POSE_FILTER
+    other = PoseFilter.SIXD if POSE_FILTER == PoseFilter.OFF else PoseFilter.OFF
+    output.write_text(json.dumps({**artifact, "pose_filter": other.value}))
+    assert not Policies.load(output).enabled(Mode.IDENTIFY)
+    legacy = {key: value for key, value in artifact.items() if key != "pose_filter"}
+    output.write_text(json.dumps(legacy))
+    assert Policies.load(output).enabled(Mode.IDENTIFY) == (POSE_FILTER is PoseFilter.OFF)
     artifact["modes"]["identify"].pop("tau_single")
     output.write_text(json.dumps(artifact))
     policies = Policies.load(output)
@@ -75,6 +82,7 @@ def verify_data():
     other = str(UUID(int=2))
     return {
         "pipeline_id": PIPELINE_ID,
+        "pose_filter": POSE_FILTER.value,
         "reference_source": "manual_enrollment",
         "runtime": "mps",
         "evaluation": "test fixture, no biometric claims",
@@ -122,6 +130,14 @@ def calibrate(monkeypatch, tmp_path, data, mode):
         0,
     )
     return output
+
+
+def test_calibration_rejects_other_pose_filter(monkeypatch, tmp_path):
+    data = verify_data()
+    data["pose_filter"] = "off" if POSE_FILTER is PoseFilter.SIXD else "6drepnet-v1"
+    with pytest.raises(SystemExit):
+        calibrate(monkeypatch, tmp_path, data, Mode.VERIFY)
+    assert not (tmp_path / "policy.json").exists()
 
 
 def test_offline_verify_calibration_uses_attempt_floor(monkeypatch, tmp_path, capsys):
@@ -214,3 +230,22 @@ def test_calibration_writes_no_policy_if_even_the_strictest_cutoff_fails(
         calibrate(monkeypatch, tmp_path, data, Mode.VERIFY)
     assert error.value.code == 2
     assert not (tmp_path / "policy.json").exists()
+
+
+def test_custom_gates_require_matching_scores_and_bind_generated_policy(monkeypatch, tmp_path):
+    from face_search import calibration
+
+    custom = "1" * 64
+    monkeypatch.setattr(calibration, "GATES_SHA256", custom)
+    data = verify_data()
+    with pytest.raises(SystemExit):
+        calibrate(monkeypatch, tmp_path, data, Mode.VERIFY)
+    data["gates_sha256"] = calibration.LEGACY_GATES_SHA256
+    with pytest.raises(SystemExit):
+        calibrate(monkeypatch, tmp_path, data, Mode.VERIFY)
+    data["gates_sha256"] = custom
+    policy = calibrate(monkeypatch, tmp_path, data, Mode.VERIFY)
+    assert json.loads(policy.read_bytes())["gates_sha256"] == custom
+    assert Policies.load(policy).enabled(Mode.VERIFY)
+    monkeypatch.setattr(calibration, "GATES_SHA256", calibration.LEGACY_GATES_SHA256)
+    assert not Policies.load(policy).enabled(Mode.VERIFY)

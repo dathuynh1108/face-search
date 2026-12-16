@@ -95,6 +95,9 @@ function label(face: LiveFace) {
   if (face.status === 'quality') {
     switch (face.reason) {
       case 'FACE_TOO_SMALL': return 'Move closer';
+      case 'EXCESSIVE_YAW': return 'Face the camera';
+      case 'EXCESSIVE_PITCH': return 'Level your chin';
+      case 'TILTED_FACE': return 'Keep head upright';
       case 'TOO_DARK': return 'Too dark';
       case 'TOO_BRIGHT': return 'Too bright';
       case 'BLURRY': return 'Hold still';

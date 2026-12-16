@@ -28,6 +28,8 @@ const errorMessages: Record<string, string> = {
   FACE_TOO_SMALL: 'Move closer or choose a photo with a larger face.',
   INVALID_LANDMARKS: 'Keep the eyes, nose, and mouth visible.',
   TILTED_FACE: 'Keep your head upright and face the camera.',
+  EXCESSIVE_YAW: 'Turn your face toward the camera.',
+  EXCESSIVE_PITCH: 'Keep your chin level and look at the camera.',
   TOO_DARK: 'Use more even light on the face.',
   TOO_BRIGHT: 'Reduce glare and bright light on the face.',
   BLURRY: 'Hold still or choose a sharper photo.',

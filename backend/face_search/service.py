@@ -1,10 +1,9 @@
-"""Application operations and bounded scheduling for the single GPU."""
+"""Gallery and face recognition operations."""
 
 import asyncio
 import hmac
 import logging
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from threading import Event
 from time import monotonic
 from uuid import UUID
@@ -22,6 +21,7 @@ from .settings import Settings
 from .store import Store
 from .uploads import Submission
 from .vision import Vision
+from .worker import GPUWorker
 
 logger = logging.getLogger(__name__)
 
@@ -33,9 +33,7 @@ class Service:
         self.policies = Policies.load(settings.policy, device=settings.device)
         self.matcher = Matcher(torch.device(settings.device), self.policies)
         self.vision: Vision | None = None
-        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="gpu")
-        self._inflight = 0
-        self._worker_lock = asyncio.Lock()
+        self._worker = GPUWorker()
 
     def _start(self) -> None:
         self.store.check()
@@ -45,15 +43,14 @@ class Service:
     @asynccontextmanager
     async def running(self):
         try:
-            await asyncio.get_running_loop().run_in_executor(self._pool, self._start)
-            maintenance = asyncio.create_task(self._maintain())
-            try:
-                yield
-            finally:
-                maintenance.cancel()
-                await asyncio.gather(maintenance, return_exceptions=True)
+            async with self._worker.running(self._start):
+                maintenance = asyncio.create_task(self._maintain())
+                try:
+                    yield
+                finally:
+                    maintenance.cancel()
+                    await asyncio.gather(maintenance, return_exceptions=True)
         finally:
-            await asyncio.to_thread(self._pool.shutdown, wait=True, cancel_futures=True)
             self.matcher.invalidate()
             self.vision = None
 
@@ -91,16 +88,8 @@ class Service:
         self.store.delete(person_id, photo_id)
         self.matcher.invalidate()
 
-    @asynccontextmanager
-    async def capacity(self):
-        # Count body parsing as well as inference, before accepting multipart bytes.
-        if self._inflight >= 2:
-            raise Problem(Code.BUSY)
-        self._inflight += 1
-        try:
-            yield
-        finally:
-            self._inflight -= 1
+    def capacity(self) -> AbstractAsyncContextManager[None]:
+        return self._worker.capacity()
 
     async def submit(
         self,
@@ -112,37 +101,13 @@ class Service:
         mode: Mode | None,
         live: LiveSession | None = None,
     ) -> dict:
-        budget = 12 if key else 4
-        deadline = monotonic() + budget
-        stopped = Event()
-        acquired = False
-        try:
-            async with asyncio.timeout(budget):
-                while not acquired:
-                    if request is not None and await request.is_disconnected():
-                        raise Problem(Code.TIMEOUT)
-                    try:
-                        acquired = await asyncio.wait_for(self._worker_lock.acquire(), 0.1)
-                    except TimeoutError:
-                        continue
-                loop = asyncio.get_running_loop()
-                task = loop.run_in_executor(
-                    self._pool, self._process, body, key, target, mode, deadline, stopped, live
-                )
-                task.add_done_callback(self._finished)
-                acquired = False  # The running task owns the lock, even if HTTP times out.
-                return await asyncio.shield(task)
-        except TimeoutError as exc:
-            raise Problem(Code.TIMEOUT) from exc
-        finally:
-            stopped.set()
-            if acquired:
-                self._worker_lock.release()
-
-    def _finished(self, task: asyncio.Future) -> None:
-        self._worker_lock.release()
-        if not task.cancelled():
-            task.exception()  # Consume errors even if the HTTP client has gone away.
+        return await self._worker.run(
+            lambda deadline, stopped: self._process(
+                body, key, target, mode, deadline, stopped, live
+            ),
+            budget=12 if key else 4,
+            disconnected=request.is_disconnected if request is not None else None,
+        )
 
     def _process(
         self,
@@ -224,7 +189,7 @@ class Service:
                 return {"status": "empty"}
         try:
             self.policies.configured(mode)
-            faces = self.vision.process(body.files, webcam=True)
+            faces = self.vision.process(body.files, webcam=True, mode=mode)
             decision = self.matcher.decide(mode, faces, snapshot)
             self.store.validate_snapshot(snapshot)
             return decision

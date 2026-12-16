@@ -4,6 +4,7 @@ Architecture and checkpoint schema references
 https://github.com/biubug6/Pytorch_Retinaface
 https://github.com/deepinsight/insightface/tree/master/recognition/arcface_torch
 https://github.com/bytedance/LVFace/tree/80bd20c8bb78e56eb708941180d800a27c396a6b/backbones
+https://github.com/thohemp/6DRepNet/tree/master/sixdrepnet
 
 The public inference contract uses FP32 MPS or CUDA tensors.
 """
@@ -25,6 +26,39 @@ def _require_gpu_image_batch(images: Tensor, image_size: int) -> None:
         raise ValueError(f"Expected an image batch of shape (B, 3, {image_size}, {image_size})")
     if images.shape[0] == 0:
         raise ValueError("Image batch is empty")
+
+
+class _RepBlock(nn.Module):
+    """Fused 3x3 convolution from a deployed RepVGG-B1g2 checkpoint."""
+
+    def __init__(self, inputs: int, outputs: int, stride: int, groups: int = 1) -> None:
+        super().__init__()
+        self.rbr_reparam = nn.Conv2d(inputs, outputs, 3, stride, 1, groups=groups)
+
+    def forward(self, images: Tensor) -> Tensor:
+        return F.relu(self.rbr_reparam(images))
+
+
+class SixDRepNet(nn.Module):
+    """Return the first two unconstrained rotation columns for each head crop."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.layer0 = _RepBlock(3, 64, stride=2)
+        channels = 64
+        for stage, (width, depth) in enumerate(((128, 4), (256, 6), (512, 16), (2048, 1)), 1):
+            blocks = [_RepBlock(channels, width, stride=2)]
+            for index in range(1, depth):
+                blocks.append(_RepBlock(width, width, stride=1, groups=2 if index % 2 else 1))
+            self.add_module(f"layer{stage}", nn.Sequential(*blocks))
+            channels = width
+        self.linear_reg = nn.Linear(channels, 6)
+
+    def forward(self, images: Tensor) -> Tensor:
+        _require_gpu_image_batch(images, 224)
+        x = self.layer2(self.layer1(self.layer0(images)))
+        x = self.layer4(self.layer3(x))
+        return self.linear_reg(F.adaptive_avg_pool2d(x, 1).flatten(1))
 
 
 class _RetinaBackbone(nn.Sequential):

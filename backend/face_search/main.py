@@ -169,13 +169,18 @@ def person(request: Request, person_id: UUID) -> dto.PersonDetail:
     "/people/{person_id}/photos/{photo_id}",
     response_class=Response,
     responses={
-        200: {"content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}}
+        200: {
+            "content": {
+                mime: {"schema": {"type": "string", "format": "binary"}}
+                for mime in ("image/jpeg", "image/png")
+            }
+        }
     },
 )
 def portrait(request: Request, person_id: UUID, photo_id: UUID) -> Response:
-    return Response(
-        request.app.state.service.store.portrait(person_id, photo_id), media_type="image/jpeg"
-    )
+    data = request.app.state.service.store.portrait(person_id, photo_id)
+    mime = "image/png" if data.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg"
+    return Response(data, media_type=mime)
 
 
 @router.delete("/people/{person_id}", status_code=204)

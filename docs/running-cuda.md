@@ -4,6 +4,8 @@ The CUDA profile runs PostgreSQL 16 with pgvector and one FastAPI worker on a Li
 
 For the optional Vision Transformer experiment, follow the [LVFace-B setup](lvface.md) in a separate Compose project. The steps below use the default ArcFace bundle.
 
+The backend reads [pipeline.json](../backend/config/pipeline.json) at startup. To choose a different pipeline, select `FACE_PIPELINE_CONFIG` before preparing weights, generating a policy or starting the service. Keep credentials in the environment and thresholds in the separate policy JSON. See the [configuration guide](../backend/POLICY.md#pipeline-and-threshold-files) for the LVFace-B example, Docker paths and the compatibility checks.
+
 ## Configure secrets and artifacts
 
 From the repository root, create the ignored `.env` once. This command writes four independently generated 32-byte hex values without echoing them or replacing an existing file. Keep the database password URL-safe because Compose puts it into the backend's database URL. Postgres reads this password when it initializes a new volume.
