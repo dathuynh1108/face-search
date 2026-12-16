@@ -1,6 +1,8 @@
 # Face Search research guide
 
-Updated December 15, 2026. Each chapter covers published methods, evaluation protocols, limitations of the evidence, and experiments for this product. The chapters distinguish paper benchmarks, vendor-reported results, independent evaluations, and measurements from the development machine. [Proposed implementation pipeline](../README.md) · [Foundational papers](../research.md)
+Start with [recent research and the paired encoder comparison](frontier.md). The [LFW and BLUFR results](../lfw-1n.md) measure identification on aligned photographs. The [QMUL experiments](../qmul.md) test the same encoders on native low-resolution faces. The [calibration review](../calibration-evidence.md) explains which conclusions still need camera evidence.
+
+[Implementation pipeline](../README.md) · [Foundational papers](../research.md)
 
 | Problem | Research | What to test |
 | --- | --- | --- |

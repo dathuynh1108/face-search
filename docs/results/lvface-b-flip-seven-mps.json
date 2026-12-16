@@ -1,0 +1,67 @@
+{
+  "pipeline_id": "retina-r50-lvface-b-glint360k-flip-v2",
+  "pose_filter": "6drepnet-v1",
+  "modes": {
+    "search": {
+      "policy_id": "lvface-b-flip-pose-mps-trial-search",
+      "kind": "experimental",
+      "reference_source": "manual_enrollment",
+      "aggregation": "min_over_frames_max_over_photos",
+      "frame_count": 3,
+      "precision": "float32",
+      "runtime": "mps",
+      "gallery_people": {
+        "min": 1,
+        "max": 1000
+      },
+      "photos_per_person": {
+        "min": 1,
+        "max": 5
+      },
+      "rho": 0.4,
+      "tau": 0.35,
+      "evaluation": "Unmeasured settings for a supervised pilot only"
+    },
+    "identify": {
+      "policy_id": "lvface-b-flip-7x1-lfw-pose-mps-trial-identify",
+      "kind": "experimental",
+      "reference_source": "manual_enrollment",
+      "aggregation": "min_over_frames_max_over_photos",
+      "frame_count": 3,
+      "precision": "float32",
+      "runtime": "mps",
+      "gallery_people": {
+        "min": 7,
+        "max": 7
+      },
+      "photos_per_person": {
+        "min": 1,
+        "max": 1
+      },
+      "rho": 0.4,
+      "tau": 0.379,
+      "delta": 0.08,
+      "evaluation": "Supervised trial only. The threshold was fitted on single LFW images with capture checks. Video performance has not been established. See docs/lfw-1n.md."
+    },
+    "verify": {
+      "policy_id": "lvface-b-flip-pose-mps-trial-verify",
+      "kind": "experimental",
+      "reference_source": "manual_enrollment",
+      "aggregation": "min_over_frames_max_over_photos",
+      "frame_count": 3,
+      "precision": "float32",
+      "runtime": "mps",
+      "gallery_people": {
+        "min": 1,
+        "max": 1
+      },
+      "photos_per_person": {
+        "min": 1,
+        "max": 5
+      },
+      "rho": 0.4,
+      "tau": 0.45,
+      "evaluation": "Unmeasured settings for a supervised pilot only"
+    }
+  }
+}

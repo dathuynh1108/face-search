@@ -1,5 +1,7 @@
 # Evaluation and acceptance plan
 
+See the [statistical review](calibration-evidence.md), [camera path](capture.md) and [native low-resolution results](qmul.md) for measured counts and remaining gaps.
+
 The first release answers two questions. Can an operator add and remove reference photos reliably? Can the three matching modes return useful results without guessing who an unfamiliar visitor is? Report software correctness, biometric performance and GPU throughput separately. The [hardware measurements](benchmarks.md) cover synthetic cases and system timing. The [planning probes](gpu.md) cover individual operations.
 
 ## 1. Build a test set around actual decisions

@@ -30,53 +30,66 @@
 \vspace{1mm}
 {\large A webcam pipeline for an enrolled gallery\par}
 \vspace{1mm}
-Technical design report \quad 15 December 2026
+Technical design report \quad 17 December 2026
 \end{center}
 
 \begin{abstract}
-A visitor at an office entrance may arrive without a badge, while a returning user may already have a signed-in account. The first case calls for a search across people. The second calls for a comparison with one trusted record. This report describes a shared image pipeline and separate rules for returning a shortlist, suggesting one identity, or verifying a claim. A worked example shows how two photographs of one person can hide a close competitor.
+We compare ArcFace iResNet-100 and LVFace-B for webcam search, identification and verification. Both rank the right person first in over 99.8\% of known BLUFR searches. On native low-resolution faces, both miss most genuine pairs at a strict false accept rate. We separate encoder performance from acquisition failures and measure the processing time on an NVIDIA RTX 4090.
 \end{abstract}
 
 \section{System architecture}
-The browser displays live video locally. When the operator starts a comparison, it sends three frames taken about 250\,ms apart. The \emph{Add photos} action registers one to five pictures per person. Both routes use the same detector, alignment transform and recognition network.
+The browser sends three frames for a manual comparison. In live mode it sends one new frame per request and draws the latest returned box for each person. The \emph{Add photos} action registers one to five photographs per person.
 
 \begin{figure}[ht]
 \centering
-\begin{tikzpicture}[x=.96mm,y=.94mm]
-  \draw (0,96) rectangle (168,119);
-  \node[anchor=west] at (3,111) {\textbf{Web application}};
-  \node[anchor=west,font=\small] at (3,103) {React, TypeScript};
-  \node[stage,minimum width=49mm] (en) at (75,107.5) {\textbf{Add photos}\\1--5 files per person};
-  \node[stage,minimum width=53mm] (cam) at (135,107.5) {\textbf{Webcam}\\3 frames per attempt};
-  \draw (0,24) rectangle (168,87);
-  \node[anchor=west] at (28,81) {\textbf{Backend}\quad FastAPI and PyTorch};
-  \node[anchor=east,font=\small] at (165,81) {Apple MPS or NVIDIA CUDA};
-  \node[stage,minimum width=34mm] (det) at (22,66) {\textbf{RetinaFace R50}\\Box and landmarks};
-  \node[stage,minimum width=33mm] (align) at (62,66) {\textbf{Alignment}\\$112\times112$ RGB};
-  \node[stage,minimum width=32mm] (quality) at (101,66) {\textbf{Quality check}\\Pose, light, blur};
-  \node[stage,minimum width=37mm] (enc) at (144,66) {\textbf{iResNet-100}\\512-D unit vector};
-  \draw[pathflow] (en.south)--(75,91.5)-|(det.north);
-  \draw (cam.south)--(135,91.5)--(75,91.5);
-  \fill (75,91.5) circle(.65);
-  \draw[pathflow] (det)--(align);\draw[pathflow] (align)--(quality);\draw[pathflow] (quality)--(enc);
-  \node[stage,minimum width=40mm] (write) at (25,38) {\textbf{Enrollment}\\Store crop and vector};
-  \node[stage,minimum width=47mm] (many) at (81,38) {\textbf{Search or identify}\\Rank distinct people};
-  \node[stage,minimum width=44mm] (one) at (140,38) {\textbf{Verify}\\Score one claimed ID};
-  \draw[pathflow] (enc.south)--(144,52)-|(write.north);
-  \draw[pathflow] (81,52)--(many.north);\draw[pathflow] (140,52)--(one.north);
-  \foreach \x in {81,140}{\fill (\x,52) circle(.65);}
+\begin{tikzpicture}[x=.96mm,y=.94mm,stage/.append style={minimum width=43mm},
+                    check/.style={pathflow,dashed}]
+  \draw (0,129) rectangle (168,150);
+  \node[anchor=west] at (3,143) {\textbf{Web application}};
+  \node[anchor=west,font=\small] at (3,136) {React, TypeScript};
+  \node[stage,minimum width=49mm] (en) at (75,139.5) {\textbf{Add photos}\\1--5 files per person};
+  \node[stage,minimum width=53mm] (cam) at (135,139.5) {\textbf{Webcam}\\Live or three-frame capture};
+  \draw (0,24) rectangle (168,122);
+  \node[anchor=west] at (31,116) {\textbf{Backend}\quad FastAPI and PyTorch};
+  \node[anchor=east,font=\small] at (165,116) {Apple MPS or NVIDIA CUDA};
+  \node[stage] (det) at (27,102) {\textbf{1. RetinaFace R50}\\Box and five landmarks};
+  \node[stage] (geom) at (84,102) {\textbf{2. Geometry}\\Score, size and roll};
+  \node[stage] (align) at (141,102) {\textbf{3. Alignment}\\$112\times112$ RGB face};
+  \draw[pathflow] (en.south)--(75,125.5)-|(det.north);
+  \draw (cam.south)--(135,125.5)--(75,125.5);
+  \fill (75,125.5) circle(.65);
+  \draw[pathflow] (det)--(geom);
+  \draw[pathflow] (geom)--(align);
+  \node[stage] (head) at (27,79) {\textbf{Unaligned head}\\$224\times224$ from source};
+  \node[stage] (pose) at (84,79) {\textbf{5. 6DRepNet (optional)}\\Yaw and pitch limits};
+  \node[stage] (quality) at (141,79) {\textbf{4. Image quality}\\Brightness and blur};
+  \draw[pathflow] (det)--node[note]{Expanded box}(head);
+  \draw[pathflow] (head)--(pose);
+  \draw[pathflow] (align)--(quality);
+  \draw[check] (quality)--node[note,above]{Pass}(pose);
+  \node[stage] (skip) at (27,57) {\textbf{Pose outside limits}\\Skip this face};
+  \node[stage] (enc) at (84,57) {\textbf{6. CNN or ViT}\\512-D unit vector};
+  \draw[check] (pose.south)--node[note,right]{Pass}(enc.north);
+  \draw[check] (84,68)--node[note,above]{Fail}(27,68)--(skip.north);
+  \fill (84,68) circle(.6);
+  \draw[pathflow] (quality.south)--(141,57)--node[note,above]{Aligned face}(enc.east);
+  \node[stage] (write) at (27,34) {\textbf{Enrollment}\\Store crop and vector};
+  \node[stage] (many) at (84,34) {\textbf{Search or identify}\\Rank distinct people};
+  \node[stage] (one) at (141,34) {\textbf{Verify}\\Score one claimed ID};
+  \draw[pathflow] (enc.south)--(many.north);
+  \draw[pathflow] (84,45.5)-|(write.north);
+  \draw[pathflow] (84,45.5)-|(one.north);
+  \fill (84,45.5) circle(.65);
   \draw (0,0) rectangle (168,13);
   \node at (84,6.5){\textbf{PostgreSQL with pgvector}\quad Profiles, enrolled crops, embeddings and gallery revision};
-  \draw[pathflow] (write.south)--(25,13);
-  \draw[pathflow] (81,13)--(many.south);\draw[pathflow] (140,13)--(one.south);
-  \node[note] at (25,19){atomic write};
-  \node[note] at (81,19){eligible gallery};
-  \node[note] at (140,19){claimed profile};
+  \draw[pathflow] (write.south)--(27,13);
+  \draw[pathflow] (84,13)--(many.south);\draw[pathflow] (141,13)--(one.south);
+  \node[note] at (27,19){atomic write};
+  \node[note] at (84,19){eligible gallery};
+  \node[note] at (141,19){claimed profile};
 \end{tikzpicture}
-\caption{The two application services share one persistent gallery. The backend loads both networks on the same GPU. Only enrollment creates a stored face record.}
+\caption{Solid arrows carry data. Dashed arrows show when the optional pose check runs and whether recognition can proceed. The encoder uses the aligned face.}
 \end{figure}
-
-RetinaFace locates faces. Its five landmarks describe where the eyes, nose and mouth appear in the image. A separate network trained with ArcFace maps each aligned face to a vector. The backend compares those vectors and decides what evidence to return. It discards query frames after processing.
 
 \newpage
 \section{Detection and five-point alignment}
@@ -88,7 +101,7 @@ For two boxes $B_i$ and $B_j$, the intersection over union is
  \mathrm{IoU}(B_i,B_j)=
  \frac{|B_i\cap B_j|}{|B_i|+|B_j|-|B_i\cap B_j|}.
 \end{equation}
-The application needs to distinguish zero, one and multiple faces. After filtering low scores, it selects the highest-scoring box and suppresses boxes whose overlap with it exceeds the chosen threshold. Any surviving candidate would produce a second detection under greedy suppression. We can therefore request a new capture without processing the remaining boxes.
+Greedy suppression retains the strongest box and removes candidates with IoU above 0.40. A second face triggers a retry during a manual capture. Live mode processes up to six faces separately. The tracker links adjacent boxes only when their overlap is unambiguous in both directions and their IoU is at least 0.25.
 
 \begin{figure}[ht]
 \centering
@@ -129,7 +142,53 @@ For a synthetic example with a $1.45\times$ scale change and a $-15^\circ$ rotat
  [M\mid t]\simeq
  \begin{bmatrix} 0.66616 & 0.17850 & -72.00442\\ -0.17850 & 0.66616 & 4.62064 \end{bmatrix}.
 \end{equation}
-OpenCV accepts this forward matrix in \texttt{warpAffine}. PyTorch samples in the inverse direction. For each output pixel $y$ we evaluate $M^{-1}(y-t)$ and normalize the source coordinates for \texttt{grid\_sample}. A degenerate transform triggers a new capture.
+The reference protocols use this forward matrix in OpenCV's \texttt{warpAffine} on the original 8-bit image. The legacy GPU sampler uses the inverse map $M^{-1}(y-t)$ with \texttt{grid\_sample}. A degenerate transform triggers a new capture.
+
+\newpage
+\section{Head pose and recognition backbones}
+\subsection{Head rotation on the source image}
+The angle of the eye line gives roll. If the aligned image passes quality checks, the optional pose model reads a separate, unrotated head crop. For its output $(u,v)\in\mathbb R^6$, let $\hat a=a/\|a\|_2$. The columns of the rotation matrix are $x=\hat u$, $z=\widehat{x\times v}$ and $y=z\times x$. With $h=\sqrt{x_1^2+x_2^2}$, we compute
+\[
+ \mathrm{yaw}=\operatorname{atan2}(-x_3,h),\qquad
+ \mathrm{pitch}=\begin{cases}
+ \operatorname{atan2}(y_3,z_3) & h\geq 10^{-6},\\
+ \operatorname{atan2}(-z_2,y_2) & h<10^{-6}.
+ \end{cases}
+\]
+We convert radians to degrees for the checks in Section 5. The identity encoder still receives the aligned face.
+
+\subsection{What the encoders receive}
+Each accepted face produces a $112\times112$ RGB array. In the flip protocol, let $I$ denote that array with pixel values mapped by $r\mapsto (r/255-0.5)/0.5$. We apply the selected encoder to $I$ and its horizontal reflection. The projection layers consume very different representations.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,stage/.append style={minimum height=11mm,minimum width=64mm}]
+  \node[stage,minimum width=78mm] (in) at (78,87) {\textbf{Aligned RGB view}\quad $3\times112\times112$};
+  \node[stage] (res) at (39,68) {\textbf{iResNet-100}\\Convolution and four residual stages};
+  \node[stage] (vit) at (117,68) {\textbf{LVFace-B}\\$9\times9$ patches with stride 9};
+  \node[stage] (blocks) at (39,50) {3, 13, 30 and 3 residual blocks\\$512\times7\times7$ activation map};
+  \node[stage] (attn) at (117,50) {24 blocks with eight attention heads\\$144\times512$ tokens};
+  \node[stage] (fc) at (39,32) {Flatten 25,088 features\\Linear projection and batch normalization};
+  \node[stage] (head) at (117,32) {Flatten 73,728 features\\Two linear layers with batch normalization};
+  \node[stage,minimum width=78mm] (out) at (78,13) {\textbf{One descriptor per view}\quad $z\in\mathbb R^{512}$};
+  \draw[pathflow] (in.south)--(78,78)-|(res.north);
+  \draw[pathflow] (78,78)-|(vit.north);
+  \draw[pathflow] (res)--(blocks);
+  \draw[pathflow] (blocks)--(fc);
+  \draw[pathflow] (vit)--(attn);
+  \draw[pathflow] (attn)--(head);
+  \draw[pathflow] (fc.south)--(39,23)-|(66,18.6);
+  \draw[pathflow] (head.south)--(117,23)-|(90,18.6);
+\end{tikzpicture}
+\caption{The service selects one backbone for a gallery. Each path produces 512 values. A gallery created by one backbone cannot be searched with the other.}
+\end{figure}
+
+\subsection{Attention in LVFace-B}
+The patch projection uses no padding. Each axis therefore yields $\lfloor(112-9)/9\rfloor+1=12$ positions. We add a learned positional vector to each of the 144 tokens. For one attention head, the query, key and value matrices $Q,K,V$ each have 64 columns. Its output is
+\[
+ A(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt{64}}\right)V .
+\]
+Each block projects the concatenated heads and adds a residual connection. A second residual branch uses a feed-forward layer with 2,048 hidden units and a clipped ReLU. The recognition head keeps every token in spatial order \cite{lvface}. The classifier used during training is absent from the serving path.
 
 \newpage
 \section{Recognition and retrieval}
@@ -144,7 +203,11 @@ For the true label $y$, scale $s$ and margin $m$, the loss for one training exam
  -\log\frac{\exp\!\big(s\cos(\theta_y+m)\big)}
  {\exp\!\big(s\cos(\theta_y+m)\big)+\sum_{j\ne y}\exp\!\big(s\cos\theta_j\big)} .
 \end{equation}
-The added margin makes a correct classification harder during training. At inference we discard the classifier and keep the unit vector $q$. An operator can enroll a new person by adding their embeddings to the gallery without retraining the network.
+The margin applies during training. At inference we discard the classifier. For both iResNet-100 and the LVFace-B Vision Transformer \cite{lvface}, the benchmark sums the two raw features before normalizing. With $H$ denoting horizontal reflection, we use
+\[
+ q_{\mathrm{flip}}=\frac{f(I)+f(HI)}{\|f(I)+f(HI)\|_2}.
+\]
+Each photo yields one vector. A new enrollment requires no retraining.
 
 \subsection{Ranking people instead of photographs}
 Each person $p$ has $n_p$ normalized reference vectors $e_{pj}$, with $1\le n_p\le5$. For an accepted frame $t$, the dot product equals cosine similarity. The initial scoring rule uses the best reference for each person.
@@ -175,15 +238,15 @@ A batch of three frames against 5,000 references requires a $3\times512$ matrix 
 
 If an approximate index misses B and returns C, the apparent lead jumps from $0.06$ to $0.24$. A rule requiring a gap of $0.08$ would accept an ambiguous result. These numbers illustrate the failure mode. They are not operating thresholds.
 
-The maximum also gives people with more photographs more chances to score highly. The evaluation should compare one, three and five references per person and test a normalized mean embedding on the same queries.
+More photographs give a person more chances to score highly. The threshold study uses one reference per person.
 
 \newpage
 \section{Decisions and evaluation}
-Let $T$ contain the usable frames from one attempt. Ask for a new capture if any frame contains multiple faces or fewer than two frames pass the quality checks. To catch a change of subject between frames, test whether the least similar pair meets a consistency threshold $\rho$.
+Let $T$ contain the usable frames from a manual attempt. Ask for a new capture if any frame contains multiple faces or fewer than two pass the quality checks. To catch a change of subject, test whether the least similar pair meets the consistency threshold $\rho$.
 \begin{equation}
  \min_{i,j\in T,\ i<j}q_i^{\mathsf T}q_j\ \geq\ \rho .
 \end{equation}
-Three nearby frames share the same lighting and camera. Count them as one attempt when measuring error rates.
+Live mode keeps the previous two embeddings per track. It shows a name only after three consecutive usable observations agree. A failed quality check, a lost or ambiguous track, a gallery change or a gap over 0.8 seconds clears the evidence. Count each three-frame decision as one attempt.
 
 \subsection{Search, identify and verify}
 \textbf{Search.} A receptionist may want to inspect several plausible records. For each person, take the lowest score across usable frames. Rank people by that score and show at most three above $\tau_S$.
@@ -203,19 +266,296 @@ With only one enrolled person, use a separately calibrated absolute threshold. A
 \end{equation}
 A failed comparison reveals nothing about other people. Remote identity proofing also requires a trustworthy capture, a validated reference and evidence that the subject is present \cite{proof}.
 
-\subsection{What to measure}
-Search recall measures how often the correct person appears in the shortlist. For identification, report missed identifications at a fixed false positive identification rate. For verification, report false non-matches at a fixed false match rate \cite{nist}. Calibrate on separate identities and sessions, then freeze all thresholds before testing. Report retries as well as completed comparisons.
+\subsection{Which frames can reach the encoder?}
+The worker requires a detection score of at least 0.90, a shorter box side of at least 96 pixels and an eye separation of at least 32 pixels. It checks roll from the eye line before alignment, then brightness and sharpness on the aligned face. For faces that pass, 6DRepNet \cite{pose} uses an expanded box in the original image to estimate yaw and pitch. If enabled, this check must pass before encoding.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Operation & Maximum $|\mathrm{yaw}|$ & Maximum $|\mathrm{pitch}|$ & Maximum $|\mathrm{roll}|$\\
+\midrule
+Inspect or enroll & $35^\circ$ & $25^\circ$ & $20^\circ$\\
+Manual Search & $70^\circ$ & $40^\circ$ & $20^\circ$\\
+Identify and live names & $45^\circ$ & $30^\circ$ & $20^\circ$\\
+Verify capture & $20^\circ$ & $20^\circ$ & $20^\circ$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The Verify preview returns detections only. For live names the worker applies the Identify limits even on the Search tab. Lowering a cosine cutoff cannot recover an image rejected at this stage.
 
-The preliminary MPS tests used synthetic inputs and randomly initialized networks. They checked tensor shapes, alignment and ranking. Recognition accuracy and end-to-end CUDA performance remain unmeasured.
+\newpage
+\section{Open-set identification on LFW}
+We evaluated 13,233 files from Labeled Faces in the Wild (LFW) on an NVIDIA GeForce RTX 4090 using PyTorch 2.11, CUDA 12.8 and FP32. Two duplicate files shared feature rows. Each of the ten BLUFR splits \cite{blufr} provided a gallery of 1,000 people with one photo each. The splits contained 43,506 known and 43,577 outside searches in total. Some photos appear in several splits.
+
+\subsection{What the error rates measure}
+For $K$ searches by enrolled people and $U$ searches by people outside the gallery, let $C$ count correct first-place identifications that pass the decision rule and $F$ count outside searches returning a name. Then
+\begin{equation}
+  \mathrm{DIR}_{1}=C/K,\qquad \mathrm{FPIR}=F/U .
+\end{equation}
+Rank 1 measures ordering before applying a cutoff. The 0.3\% target follows the operating point used by NIST FRTE \cite{nist}. These are local LFW measurements. The NIST evaluation uses different data and procedures.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+Mean over ten splits & ArcFace iResNet-100 & LVFace-B\\
+\midrule
+Rank 1 before thresholding & 99.836\% & 99.811\%\\
+Rank-1 DIR at FPIR $\leq 1\%$ & 99.657\% & 99.780\%\\
+Rank-1 DIR at FPIR $\leq 0.3\%$ & 99.425\% & 97.540\%\\
+Standard deviation at 0.3\% (percentage points) & 0.217 & 3.589\\
+Range of cutoffs at 0.3\% & 0.404--0.448 & 0.226--0.527\\
+DIR at $\tau_I=0.45$, $\delta=0.08$ & 99.210\% & 97.035\%\\
+FPIR at $\tau_I=0.45$, $\delta=0.08$ & 0.201\% & 0.243\%\\
+\bottomrule
+\end{tabularx}
+\caption{Each split has equal weight. The first two DIR comparisons use score-only cutoffs derived separately on each split. The fixed policy uses one score and margin rule across all splits.}
+\end{table}
+
+LVFace-B led on all ten splits at 1\% FPIR. At 0.3\% it led on seven, but the other three lowered its mean. On splits 4, 6 and 8 its cutoffs rose to 0.527, 0.496 and 0.505. Correct identification fell to 90.95\%, 93.72\% and 92.61\%. With a fixed score of 0.45 and lead of 0.08, one outside label accounted for 13 of 22 false names on split 4 and another concentration of 13 of 19 on split 6. Each split allowed only 12 to 14 false names at the stricter target.
+
+\subsection{Acquisition and computation}
+For the benchmark we retained alignable faces, choosing the detection nearest the image center if several were present. The separate camera experiment applies the pilot checks to the original $250\times250$ images. Of 8,938 images in that study, 5,059 failed the size check, 1,774 contained multiple faces and 126 failed other checks. Only 1,979 reached recognition under the Identify rules.
+
+For all 13,231 distinct images, shared processing took 108.52 seconds. Encoding and copying results to the host took 16.41 seconds for ArcFace and 22.49 seconds for LVFace-B in batches of up to 16 faces. These figures exclude model loading and gallery scoring. At 0.3\% FPIR, LVFace-B returned 42,425 correct names versus 42,424 on an M1 Pro using MPS. The same images were used twice. Overlap with pretraining remains possible.
+
+\newpage
+\section{Choosing a threshold for seven people}
+For the original MPS calibration, we removed duplicate files and retained at most four images per identity. We assigned 2,875 people to calibration and 2,872 others to evaluation. We used the first photo in a deterministic shuffle for enrollment and formed complete galleries of seven people. Each person with only one photo contributed one outside query.
+
+For each candidate cutoff $\tau=0,0.001,\ldots,1$ we counted correct names and outside errors. With a fixed lead $\delta=0.08$ the objective was
+\begin{equation}
+\tau^*=\arg\max_\tau C(\tau,\delta)
+\quad\text{subject to}\quad F(\tau,\delta)\leq\lfloor 0.003 U\rfloor .
+\end{equation}
+Ties favor fewer outside errors, fewer wrong names on known queries and then the higher cutoff. Calibration changes the decision rule while keeping network weights fixed.
+
+\subsection{Why the LVFace-B trial uses 0.379}
+With camera checks enabled, calibration yielded 100 usable known and 466 usable outside queries. The weakest genuine winner scored 0.379045. The highest outside score clearing the lead requirement was 0.175179. Cutoffs from 0.176 through 0.379 gave 100 correct names and zero outside errors. Raising the cutoff to 0.380 reduced the count to 99, and 0.450 reduced it to 98.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+Held-out condition & Known & Outside & Correct at 0.450 & Correct at 0.379\\
+\midrule
+Aligned single images & 1,585 & 2,033 & 1,544 & 1,565\\
+Usable after camera checks & 101 & 442 & 97 & 98\\
+Groups of three stills & 301 & 145 & 288 & 294\\
+\bottomrule
+\end{tabularx}
+\caption{LVFace-B with a 0.08 lead. Neither cutoff produced an outside false name in these groups. The three rows reuse some subjects and must be interpreted separately.}
+\end{table}
+
+The RTX 4090 rerun selected the same gated cutoff and reproduced the gated counts. The aligned-only fit selected 0.241. The 0.379 trial instead used LFW images that passed the capture checks. Only 101 of 318 known attempts passed those checks on evaluation. Even with no false names in 442 usable outside queries, the upper 95\% Wilson bound is 0.86\%. Three stills from one person cannot establish performance on consecutive video frames. The trial is limited to one reference per person. Search and Verify retain separate cutoffs of 0.35 and 0.45. The minimum pairwise cosine remains 0.40.
+
+\subsection{What would establish the target?}
+If each of $n$ independent outside visitors makes one attempt and none receives a name, an exact one-sided 95\% upper bound on the false identification probability $p$ follows from $(1-p)^n=0.05$.
+\begin{equation}
+   p_{\rm upper}=1-0.05^{1/n}, \qquad
+   n_{\min}=\left\lceil\frac{\log(0.05)}{\log(1-p_{\rm target})}\right\rceil .
+\end{equation}
+For $n=442$ the bound is 0.676\%. A 0.3\% target with zero observed errors needs at least 998 independent outside encounters. A 0.1\% target for verification needs at least 2,995 completed independent impostor claims under the same assumptions. Every observed error increases the sample requirement. These are minimum counts for a single predeclared test.
+
+Count one visit once, including the chance of a false name at any time during that visit. Repeated camera frames and overlapping BLUFR splits cannot supply independent observations. Freeze the gallery size, photo counts, model, capture settings and rule before testing. Report failed captures and wrong names on enrolled people alongside the false identification rate.
+
+\newpage
+\section{Testing the encoders on small faces}
+The image sets in QMUL-SurvFace and TinyFace \cite{surv,tiny} contain native low-resolution crops. Even the largest short edge in either test set is below the service's 96-pixel minimum. We measured a separate question. Given one of these crops, how well does each encoder discriminate identities?
+
+We used the supplied rectangles, resized them to $112\times112$ by bilinear interpolation and encoded each RGB image and its mirror in FP32. No additional face detection, landmark alignment, pose filter or restoration was applied. We ran verification on an NVIDIA GeForce RTX 4090 with CUDA 12.8 and the custom single-reference experiment on Apple MPS.
+
+\subsection{Pair verification}
+The SurvFace verification split contains 10,051 files and 5,320 pairs of each class. The median short edge is 19 pixels. For ten-fold accuracy, we held out one consecutive fold at a time, choosing the distance threshold on the remaining nine. For the separate ROC sweep, we used the closest observed false accept rate (FAR) on the full set. With unit vectors $q,r$, the squared distance is $2-2q^{\mathsf T}r$.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+SurvFace verification on RTX 4090 & ArcFace iResNet-100 & LVFace-B\\
+\midrule
+Ten-fold accuracy & 62.857\% & 70.122\%\\
+Area under the ROC curve & 0.67900 & 0.76075\\
+True accept rate near 1\% FAR & 8.252\% & 15.883\%\\
+False accepts at that point & 54 & 54\\
+True accept rate at 5 false accepts (0.094\%) & 2.293\% & 6.053\%\\
+True accepts at that point & 122 & 322\\
+\bottomrule
+\end{tabularx}
+\end{center}
+LVFace-B recovered 200 more genuine pairs at the same five false accepts. Even so, it missed 4,998 of the 5,320 genuine comparisons. These images provide little evidence about cooperative, close-range verification.
+
+\subsection{One reference per person}
+To examine the search rule separately, we selected one reference and one mated query per registered ID by a deterministic hash order and built three galleries of 1,000 people. Each of 2,320 outside filename groups contributed one query to one gallery. The table uses a single image per query. A wrong name on an enrolled person differs from a false name on an outsider.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+\toprule
+Model & $\tau_I$ & $\delta$ & Correct of 3,000 & Wrong of 3,000 & False of 2,320\\
+\midrule
+ArcFace & 0.450 & 0.08 & 38 & 58 & 58\\
+ArcFace & 0.379 & 0.08 & 40 & 63 & 68\\
+ArcFace & 0.450 & 0 & 89 & 2,612 & 2,063\\
+LVFace-B & 0.450 & 0.08 & 74 & 143 & 128\\
+LVFace-B & 0.379 & 0.08 & 108 & 181 & 171\\
+LVFace-B & 0.450 & 0 & 109 & 1,250 & 994\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Before rejection, ArcFace ranked 102 people first and LVFace-B ranked 248 first. For LVFace-B, transferring the seven-person cutoff recovered 34 correct names but introduced 38 more wrong names on enrolled people and 43 more false names on outsiders. Preserving the capture checks and acquiring a closer view takes priority over lowering the threshold.
+
+\newpage
+\section{Large galleries at low resolution}
+Both full identification runs used an NVIDIA GeForce RTX 4090, PyTorch 2.11.0, CUDA 12.8 and FP32 with batches of 128 crops. We retained every test row in the released partitions. The GPU produced the embeddings. A separate blockwise computation evaluated the published distance and ranking rules on the host.
+
+\subsection{Open-set identification on QMUL-SurvFace}
+The released files gave 60,294 gallery images of 3,000 people, 60,423 mated probes and 121,736 outside probes. A person's gallery template is the arithmetic mean of the unit embeddings of their photographs. There is no final renormalization. For a query $q$ and gallery $G_p$ of person $p$, the distance is
+\begin{equation}
+ d(q,p)=\left\|q-\frac{1}{|G_p|}\sum_{e\in G_p}e\right\|_2 .
+\end{equation}
+We count a true positive identification if the correct template appears in the first $k$ ranks and its distance is below the cutoff. An outsider contributes a false positive if any template passes. The nearest grid point to the target FPIR can be on either side of it.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+Model & Actual FPIR & False names & Rank-1 TPIR & Rank-20 TPIR\\
+\midrule
+ArcFace & 29.9164\% & 36,419 & 1.4945\% & 4.0845\%\\
+LVFace-B & 29.9829\% & 36,500 & 4.3543\% & 6.6812\%\\
+ArcFace & 0.9882\% & 1,203 & 0.0645\% & 0.0794\%\\
+LVFace-B & 0.9882\% & 1,203 & 0.3211\% & 0.3426\%\\
+ArcFace & 0.2982\% & 363 & 0.0116\% & 0.0116\%\\
+LVFace-B & 0.2998\% & 365 & 0.1655\% & 0.1688\%\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Before thresholding, ArcFace ranked the correct person first in 4.768\% of mated searches and LVFace-B in 12.287\%. Near 0.3\% FPIR they returned only seven and 100 correct first choices respectively. Removing 126 identical files shared between the mated and outside partitions left these two counts unchanged.
+
+For 988 people with a single gallery photo, our template retains the feature vector. The supplied MATLAB code averages a single row over its coordinates. Emulating that behavior gave 0.0861\% and 0.3492\% rank-20 TPIR near 1\% FPIR. Both fall below the challenge's historical CentreFace result of 3.1\% \cite{board}. The direct-resize experiment cannot attribute that gap to any one processing stage.
+
+\subsection{Closed-set retrieval on TinyFace}
+Every query has a mate among 4,443 labeled photographs and 153,428 distractors. We rank all 157,871 photos separately. Of 3,728 queries, 149 are exact copies of a photo with the same label in the gallery. Both models ranked all 149 first. Removing those queries leaves 3,579 comparisons.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+Model and query set & Rank 1 & Rank 20 & Mean AP\\
+\midrule
+ArcFace, released & 24.517\% & 35.891\% & 17.380\%\\
+LVFace-B, released & 42.436\% & 52.897\% & 33.640\%\\
+ArcFace, copies excluded & 21.375\% & 33.222\% & 14.470\%\\
+LVFace-B, copies excluded & 40.039\% & 50.936\% & 31.319\%\\
+\bottomrule
+\end{tabularx}
+\end{center}
+On the reduced set LVFace-B found 1,433 mates at rank 1, compared with 765 for ArcFace. This result supports better retrieval on these small crops. With no outsiders, the test cannot assess rejection of unknown people.
+
+\newpage
+\section{Capture decisions and RTX 4090 latency}
+We ran the manual Identify code on the original LFW photographs. We used the held-out labels from the seven-person experiment. A person with four distinct photos contributed a fixed enrollment image and, on successful enrollment, three query photos. A person with three photos contributed an outside attempt. No failed reference was replaced. The gallery remained in memory.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+Processing stage & References & Query frames\\
+\midrule
+Images presented to RetinaFace & 305 & 624\\
+Multiple faces & 66 & 126\\
+Insufficient face size or eye separation & 173 & 326\\
+Excessive roll & 1 & 2\\
+Reached five-point alignment & 65 & 170\\
+Rejected for blur & 1 & 5\\
+Reached 6DRepNet & 64 & 165\\
+Rejected for yaw or pitch & 1 & 2\\
+Encoded & 63 & 163\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The successful enrollments formed nine disjoint galleries. Of 63 known attempts, both encoders identified 12 people correctly and returned one unknown. Thirty attempts contained multiple faces and 20 required a closer view. The 145 outsiders received no names. Only 11 outside attempts completed with ArcFace and eight with LVFace-B. The others required a retry. Changing the cutoff from 0.450 to 0.379 left the counts unchanged for each model. These are three stills per attempt, with no evidence of motion or liveness.
+
+As a separate check, we passed 768 native SurvFace crops through the webcam input path after JPEG encoding at their original dimensions. Of these, 310 returned no face, 13 had multiple detections, 73 failed confidence and 372 failed size. None reached alignment. The encoder-only experiment asks a different question.
+
+\subsection{Synchronized measurements}
+We ran the two models sequentially on one NVIDIA GeForce RTX 4090 with 24 GB of memory, PyTorch 2.11.0, CUDA 12.8 and FP32. Both used flip fusion and pose filtering. Each series used 20 warm-ups and 100 timed calls with device synchronization around each call.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+Wall time in ms, median / 95th percentile & ArcFace & LVFace-B\\
+\midrule
+Steady live frame through decision & 25.84 / 26.90 & 23.44 / 26.44\\
+Enrollment through portrait encoding & 29.73 / 34.95 & 26.80 / 29.17\\
+Three images through embeddings & 39.19 / 39.77 & 38.37 / 48.48\\
+Encoder alone, six views (CUDA events) & 10.63 / 11.03 & 8.44 / 10.32\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The live replay repeated one JPEG on a stable track against seven cached references. The other timings cycled through 12 accepted images. The three-image batches used distinct people and stopped before comparison. These measurements exclude frame acquisition, database work, network, queueing and display. A first name requires three consistent observations, so a single-frame median cannot predict the time a new visitor waits.
+
+\newpage
+\section{What recent studies establish}
+A transformer is a credible choice for recognition, particularly when a large training corpus is available. A deployment decision also depends on how the training loss handles noisy labels, how the camera samples a face and whether the gallery contains visually similar people.
+
+\subsection{Published comparisons}
+You et al. \cite{lvpaper} report the following IJB-C verification results for models trained on Glint360K. These are the authors' results for templates assembled from several images or video frames. The local experiments above use different probes, galleries and decision rules. The operation counts refer to one input view.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+Training and backbone & GFLOPs & TAR at FAR $10^{-5}$ & TAR at FAR $10^{-4}$\\
+\midrule
+ArcFace, iResNet-100 & 12.1 & 95.38\% & 96.89\%\\
+AdaFace, iResNet-100 & 12.1 & 96.24\% & 97.19\%\\
+LVFace-S, ViT-S & 5.7 & 96.52\% & 97.31\%\\
+LVFace-B, ViT-B & 11.4 & 97.00\% & 97.70\%\\
+LVFace-L, ViT-L & 25.3 & 97.02\% & 97.66\%\\
+\bottomrule
+\end{tabularx}
+\end{center}
+LVFace progressively changes how it samples negative classes and updates class centers. In the paper's controlled ViT-B experiment, progressive cluster optimization increased the true accept rate from 96.15\% to 97.00\% at $10^{-5}$ FAR. Moving from B to L changed it by only 0.02 percentage points in the comparison above. Our two checkpoints differ in both training data and architecture, so their difference cannot be attributed to attention alone.
+
+\subsection{Where to invest next}
+\textbf{Image quality.} AdaFace \cite{ada} adjusts the training margin using feature magnitude. DQM-Face \cite{dqm} also considers learned attention. At inference, normalizing a vector erases its original norm. A quality experiment based on that norm must extract it before normalization and compare against the same held-out attempts, including all rejected captures.
+
+\textbf{Difficult negatives.} The Goldilocks test sets \cite{gold} vary factors such as exposure, appearance changes and resemblance. At an entrance, the difficult case is a visitor who resembles someone in the gallery. Include separate visits with the true identity present and absent. Vary the number of enrolled photos because each extra reference provides another opportunity for a high similarity.
+
+\textbf{Temporal evidence.} Compare the existing minimum-over-frames rule with a pooled query $\bar q=(\sum_t q_t)/\|\sum_t q_t\|_2$ on the same tracks. A pooled vector can mask a poor frame or a tracking error. Keep the track resets and measure wrong names over complete visits before changing the rule. The current service scores the frames individually.
+
+\subsection{Recommendation}
+Keep both models in the paired camera evaluation. ArcFace is the stronger reference at the stricter BLUFR point. LVFace-B merits further testing at low resolution, where its higher verification rate still leaves many misses. Neither result supports automatic entry or a remote identity decision.
+
+\newpage
+\section{Configuration and deployment}
+The pipeline JSON selects the encoder, view protocol, detection thresholds, capture checks, pose limits and tracking settings. The policy JSON supplies $\rho$, $\tau_S$, $\tau_I$, the single-person cutoff, $\delta$ and $\tau_V$. A SHA-256 digest binds the capture settings to the policy. The server checks the embedding pipeline, pose mode, GPU runtime, gallery size and reference counts separately. A mismatched policy disables the affected decisions. Replacing an encoder or its input protocol also requires rebuilding the gallery from authorized images.
+
+\subsection{Conditions for a hosted trial}
+Use individual operator accounts, scoped gallery access and an encrypted connection for both HTTP and WebSocket traffic. Keep one bounded worker per GPU. A timed-out native operation retains its slot until it finishes. Measure queuing and capture-to-display latency under concurrent use. Rehearse revocation, deletion, loss of the GPU and rollback to a matching model, policy and gallery.
+
+A live label is a suggestion for review. Before permitting an access decision, validate capture integrity and presentation attack detection on the intended device and provide an independent alternative. Remote proofing also requires validated identity evidence and binding the comparison to the current transaction \cite{proof}. Camera verification does not establish document authenticity.
+
+The released LVFace and InsightFace models carry research restrictions \cite{terms}. Fine-tuning alone cannot establish a commercial right to use the base weights. Clear the detector, encoder, pose checkpoint, training images and hosting terms individually. Release aggregate evidence separately from model weights, photos and biometric vectors.
 
 \begingroup\small
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
 \bibitem{retina} J. Deng et al. \href{https://arxiv.org/abs/1905.00641}{RetinaFace: Single-Shot Multi-Level Face Localisation in the Wild.} CVPR, 2020.
 \bibitem{align} InsightFace. \href{https://github.com/deepinsight/insightface/blob/master/python-package/insightface/utils/face_align.py}{Five-point reference coordinates and face alignment implementation.}
 \bibitem{arc} J. Deng et al. \href{https://arxiv.org/abs/1801.07698}{ArcFace: Additive Angular Margin Loss for Deep Face Recognition.} CVPR, 2019.
+\bibitem{lvface} ByteDance. \href{https://github.com/bytedance/LVFace}{LVFace and IJB-C evaluation code.} ICCV, 2025.
+\bibitem{pose} T. Hempel et al. \href{https://github.com/thohemp/6DRepNet}{6D Rotation Representation for Unconstrained Head Pose Estimation.} ICIP, 2022.
+\bibitem{blufr} S. Liao et al. \href{https://liaosc.wordpress.com/wp-content/uploads/2019/01/liao-ijcb14-blufr.pdf}{A Benchmark Study of Large-scale Unconstrained Face Recognition.} IJCB, 2014.
 \bibitem{proof} NIST. \href{https://pages.nist.gov/800-63-4/sp800-63a.html}{SP 800-63A-4, Identity Proofing and Enrollment.} 2025.
 \bibitem{nist} NIST. Face Recognition Technology Evaluation. \href{https://pages.nist.gov/frvt/html/frvt1N.html}{1:N Identification} and \href{https://pages.nist.gov/frvt/html/frvt11.html}{1:1 Verification}.
+\bibitem{board} QMUL. \href{https://qmul-survface.github.io/benchmark.html}{SurvFace challenge results and historical benchmarks.}
+\bibitem{surv} Z. Cheng, X. Zhu and S. Gong. \href{https://qmul-survface.github.io/}{Surveillance Face Recognition Challenge.} 2018.
+\bibitem{tiny} Z. Cheng, X. Zhu and S. Gong. \href{https://qmul-tinyface.github.io/}{Low-Resolution Face Recognition.} ACCV, 2018.
+\bibitem{lvpaper} J. You et al. \href{https://arxiv.org/abs/2501.13420}{LVFace: Progressive Cluster Optimization for Large Vision Models in Face Recognition.} ICCV, 2025. Tables 2--4.
+\bibitem{ada} M. Kim et al. \href{https://arxiv.org/abs/2204.00964}{AdaFace: Quality Adaptive Margin for Face Recognition.} CVPR, 2022.
+\bibitem{dqm} E. O. Belabbaci et al. \href{https://arxiv.org/abs/2609.02644}{Learning to Attract and Repel: Dual Quality Margin Learning for Face Recognition.} 2026.
+\bibitem{gold} Wu et al. \href{https://openaccess.thecvf.com/content/CVPR2026/papers/Wu_Goldilocks_Test_Sets_for_Face_Verification_CVPR_2026_paper.pdf}{Goldilocks Test Sets for Face Verification.} CVPR, 2026.
+\bibitem{terms} Model terms. \href{https://github.com/bytedance/LVFace\#license}{LVFace license} and \href{https://github.com/deepinsight/insightface\#license}{InsightFace license}.
 \end{thebibliography}
 \endgroup
 \end{document}

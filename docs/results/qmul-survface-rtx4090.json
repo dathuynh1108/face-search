@@ -1,0 +1,583 @@
+{
+  "task": "survface",
+  "archive_sha256": "2fbb0876bc4761217c6de5576905e2524b8ca50ad7905720a5b4b378a0ff8e13",
+  "device": "cuda:0",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "torch": "2.11.0+cu128",
+  "opencv": "5.1.0",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "batch": 128,
+  "protocol": "flip",
+  "precision": "float32",
+  "input": "Released crops, bilinear resize to 112x112 RGB, no detector or gates",
+  "models": {
+    "cnn": {
+      "sha256": "a566a62357f0c55b679d9ff2f022a294486568be0c00665d39029d0e46a8109b",
+      "metrics": {
+        "gallery_images": 60294,
+        "gallery_identities": 3000,
+        "mated_probes": 60423,
+        "probe_identities": 3000,
+        "unmated_probes": 121736,
+        "singleton_identities": 988,
+        "singleton_mated_probes": 2512,
+        "template": "mean across photos",
+        "grid": {
+          "minimum": 0.3773556076049359,
+          "maximum": 1.1157692734693125,
+          "step": 0.0007384136658643766,
+          "points": 1001,
+          "accept": "distance < threshold",
+          "selection": "first closest observed rate"
+        },
+        "points": [
+          {
+            "target_fpir": 0.3,
+            "threshold": 0.6645985236261784,
+            "fpir": 0.2991637642110797,
+            "false_positives": 36419,
+            "correct_rank1": 903,
+            "correct_rank20": 2468,
+            "tpir_rank1": 0.014944640285983813,
+            "tpir_rank20": 0.040845373450507254
+          },
+          {
+            "target_fpir": 0.2,
+            "threshold": 0.6343235633257389,
+            "fpir": 0.20031872248143523,
+            "false_positives": 24386,
+            "correct_rank1": 614,
+            "correct_rank20": 1584,
+            "tpir_rank1": 0.010161693394899293,
+            "tpir_rank20": 0.026215182960131075
+          },
+          {
+            "target_fpir": 0.1,
+            "threshold": 0.5907571570397407,
+            "fpir": 0.09998685680488927,
+            "false_positives": 12172,
+            "correct_rank1": 350,
+            "correct_rank20": 770,
+            "tpir_rank1": 0.005792496234877448,
+            "tpir_rank20": 0.012743491716730384
+          },
+          {
+            "target_fpir": 0.01,
+            "threshold": 0.49254813947977866,
+            "fpir": 0.009882039823881186,
+            "false_positives": 1203,
+            "correct_rank1": 39,
+            "correct_rank20": 48,
+            "tpir_rank1": 0.0006454495804577728,
+            "tpir_rank20": 0.0007943994836403357
+          },
+          {
+            "target_fpir": 0.003,
+            "threshold": 0.45858111085001735,
+            "fpir": 0.0029818623907471907,
+            "false_positives": 363,
+            "correct_rank1": 7,
+            "correct_rank20": 7,
+            "tpir_rank1": 0.00011584992469754894,
+            "tpir_rank20": 0.00011584992469754894
+          }
+        ],
+        "auc_rank1": 0.024137528367007298,
+        "auc_rank20": 0.07997824004053715,
+        "rank1": 0.047680519007662646,
+        "rank20": 0.18006388295847608,
+        "matlab_default_mean": {
+          "grid": {
+            "minimum": 0.3773556076049359,
+            "maximum": 1.0000000052328966,
+            "step": 0.0006226443976279606,
+            "points": 1001,
+            "accept": "distance < threshold",
+            "selection": "first closest observed rate"
+          },
+          "points": [
+            {
+              "target_fpir": 0.3,
+              "threshold": 0.6650173193090537,
+              "fpir": 0.30040415324965497,
+              "false_positives": 36570,
+              "correct_rank1": 909,
+              "correct_rank20": 2485,
+              "tpir_rank1": 0.015043940221438856,
+              "tpir_rank20": 0.041126723267629874
+            },
+            {
+              "target_fpir": 0.2,
+              "threshold": 0.6345077438252836,
+              "fpir": 0.2004912269172636,
+              "false_positives": 24407,
+              "correct_rank1": 618,
+              "correct_rank20": 1591,
+              "tpir_rank1": 0.010227893351869322,
+              "tpir_rank20": 0.026331032884828624
+            },
+            {
+              "target_fpir": 0.1,
+              "threshold": 0.5909226359913264,
+              "fpir": 0.09976506538739567,
+              "false_positives": 12145,
+              "correct_rank1": 352,
+              "correct_rank20": 773,
+              "tpir_rank1": 0.005825596213362461,
+              "tpir_rank20": 0.012793141684457904
+            },
+            {
+              "target_fpir": 0.01,
+              "threshold": 0.4937901099613645,
+              "fpir": 0.009906683314713807,
+              "false_positives": 1206,
+              "correct_rank1": 42,
+              "correct_rank20": 52,
+              "tpir_rank1": 0.0006950995481852937,
+              "tpir_rank20": 0.0008605994406103636
+            },
+            {
+              "target_fpir": 0.003,
+              "threshold": 0.46078995688708263,
+              "fpir": 0.0030475783663008477,
+              "false_positives": 371,
+              "correct_rank1": 8,
+              "correct_rank20": 8,
+              "tpir_rank1": 0.00013239991394005594,
+              "tpir_rank20": 0.00013239991394005594
+            }
+          ],
+          "auc_rank1": 0.02413608825039392,
+          "auc_rank20": 0.08004292619608265,
+          "rank1": 0.04741571917978253,
+          "rank20": 0.17825993413104282
+        },
+        "without_cross_partition_copies": {
+          "gallery_images": 60294,
+          "gallery_identities": 3000,
+          "mated_probes": 60297,
+          "probe_identities": 2999,
+          "unmated_probes": 121610,
+          "singleton_identities": 988,
+          "singleton_mated_probes": 2512,
+          "template": "mean across photos",
+          "grid": {
+            "minimum": 0.3773556076049359,
+            "maximum": 1.1157692734693125,
+            "step": 0.0007384136658643766,
+            "points": 1001,
+            "accept": "distance < threshold",
+            "selection": "first closest observed rate"
+          },
+          "points": [
+            {
+              "target_fpir": 0.3,
+              "threshold": 0.6645985236261784,
+              "fpir": 0.29929282131403667,
+              "false_positives": 36397,
+              "correct_rank1": 903,
+              "correct_rank20": 2468,
+              "tpir_rank1": 0.014975869446241106,
+              "tpir_rank20": 0.040930726238452994
+            },
+            {
+              "target_fpir": 0.2,
+              "threshold": 0.6343235633257389,
+              "fpir": 0.2004193734067922,
+              "false_positives": 24373,
+              "correct_rank1": 614,
+              "correct_rank20": 1584,
+              "tpir_rank1": 0.010182927840522746,
+              "tpir_rank20": 0.026269963679785065
+            },
+            {
+              "target_fpir": 0.1,
+              "threshold": 0.5907571570397407,
+              "fpir": 0.10006578406381055,
+              "false_positives": 12169,
+              "correct_rank1": 350,
+              "correct_rank20": 770,
+              "tpir_rank1": 0.005804600560558568,
+              "tpir_rank20": 0.01277012123322885
+            },
+            {
+              "target_fpir": 0.01,
+              "threshold": 0.49254813947977866,
+              "fpir": 0.00988405558753392,
+              "false_positives": 1202,
+              "correct_rank1": 39,
+              "correct_rank20": 48,
+              "tpir_rank1": 0.0006467983481765262,
+              "tpir_rank20": 0.0007960595054480323
+            },
+            {
+              "target_fpir": 0.003,
+              "threshold": 0.45858111085001735,
+              "fpir": 0.0029849518954033387,
+              "false_positives": 363,
+              "correct_rank1": 7,
+              "correct_rank20": 7,
+              "tpir_rank1": 0.00011609201121117137,
+              "tpir_rank20": 0.00011609201121117137
+            }
+          ],
+          "auc_rank1": 0.02414585640620632,
+          "auc_rank20": 0.07998133173854137,
+          "rank1": 0.04766406288870093,
+          "rank20": 0.1799592019503458,
+          "matlab_default_mean": {
+            "grid": {
+              "minimum": 0.3773556076049359,
+              "maximum": 1.0000000052328966,
+              "step": 0.0006226443976279606,
+              "points": 1001,
+              "accept": "distance < threshold",
+              "selection": "first closest observed rate"
+            },
+            "points": [
+              {
+                "target_fpir": 0.3,
+                "threshold": 0.6650173193090537,
+                "fpir": 0.30052627251048436,
+                "false_positives": 36547,
+                "correct_rank1": 909,
+                "correct_rank20": 2485,
+                "tpir_rank1": 0.01507537688442211,
+                "tpir_rank20": 0.041212663979965834
+              },
+              {
+                "target_fpir": 0.2,
+                "threshold": 0.6345077438252836,
+                "fpir": 0.20059205657429488,
+                "false_positives": 24394,
+                "correct_rank1": 618,
+                "correct_rank20": 1591,
+                "tpir_rank1": 0.010249266132643415,
+                "tpir_rank20": 0.026386055690996234
+              },
+              {
+                "target_fpir": 0.1,
+                "threshold": 0.5909226359913264,
+                "fpir": 0.09984376284844997,
+                "false_positives": 12142,
+                "correct_rank1": 352,
+                "correct_rank20": 773,
+                "tpir_rank1": 0.005837769706618903,
+                "tpir_rank20": 0.012819874952319352
+              },
+              {
+                "target_fpir": 0.01,
+                "threshold": 0.4937901099613645,
+                "fpir": 0.009908724611462872,
+                "false_positives": 1205,
+                "correct_rank1": 42,
+                "correct_rank20": 52,
+                "tpir_rank1": 0.0006965520672670282,
+                "tpir_rank20": 0.0008623977975687016
+              },
+              {
+                "target_fpir": 0.003,
+                "threshold": 0.46078995688708263,
+                "fpir": 0.0030507359592138804,
+                "false_positives": 371,
+                "correct_rank1": 8,
+                "correct_rank20": 8,
+                "tpir_rank1": 0.0001326765842413387,
+                "tpir_rank20": 0.0001326765842413387
+              }
+            ],
+            "auc_rank1": 0.02414437496375236,
+            "auc_rank20": 0.08004602486992897,
+            "rank1": 0.04739870972021825,
+            "rank20": 0.17815148349005755
+          }
+        }
+      }
+    },
+    "vit": {
+      "sha256": "143ded01bf5794aafff91fcd1e3f3408bfbf6b890fc8482274f1c97a82fa7542",
+      "metrics": {
+        "gallery_images": 60294,
+        "gallery_identities": 3000,
+        "mated_probes": 60423,
+        "probe_identities": 3000,
+        "unmated_probes": 121736,
+        "singleton_identities": 988,
+        "singleton_mated_probes": 2512,
+        "template": "mean across photos",
+        "grid": {
+          "minimum": 0.5134358795352082,
+          "maximum": 1.0713412286523794,
+          "step": 0.0005579053491171712,
+          "points": 1001,
+          "accept": "distance < threshold",
+          "selection": "first closest observed rate"
+        },
+        "points": [
+          {
+            "target_fpir": 0.3,
+            "threshold": 0.831999833881113,
+            "fpir": 0.2998291384635605,
+            "false_positives": 36500,
+            "correct_rank1": 2631,
+            "correct_rank20": 4037,
+            "tpir_rank1": 0.043543021697035895,
+            "tpir_rank20": 0.06681230657200073
+          },
+          {
+            "target_fpir": 0.2,
+            "threshold": 0.8085678092181918,
+            "fpir": 0.200984096733916,
+            "false_positives": 24467,
+            "correct_rank1": 1900,
+            "correct_rank20": 2761,
+            "tpir_rank1": 0.03144497956076329,
+            "tpir_rank20": 0.0456945202985618
+          },
+          {
+            "target_fpir": 0.1,
+            "threshold": 0.7745355829220444,
+            "fpir": 0.09930505355852008,
+            "false_positives": 12089,
+            "correct_rank1": 1064,
+            "correct_rank20": 1413,
+            "tpir_rank1": 0.01760918855402744,
+            "tpir_rank20": 0.02338513479966238
+          },
+          {
+            "target_fpir": 0.01,
+            "threshold": 0.6992183607912262,
+            "fpir": 0.009882039823881186,
+            "false_positives": 1203,
+            "correct_rank1": 194,
+            "correct_rank20": 207,
+            "tpir_rank1": 0.0032106979130463566,
+            "tpir_rank20": 0.0034258477731989472
+          },
+          {
+            "target_fpir": 0.003,
+            "threshold": 0.6752284307791878,
+            "fpir": 0.0029982913846356048,
+            "false_positives": 365,
+            "correct_rank1": 100,
+            "correct_rank20": 102,
+            "tpir_rank1": 0.0016549989242506992,
+            "tpir_rank20": 0.0016880989027357133
+          }
+        ],
+        "auc_rank1": 0.06854326610765116,
+        "auc_rank20": 0.13031338603708242,
+        "rank1": 0.12286712013637191,
+        "rank20": 0.29262035979676615,
+        "matlab_default_mean": {
+          "grid": {
+            "minimum": 0.5620261403040603,
+            "maximum": 1.0000000539265144,
+            "step": 0.0004379739136224541,
+            "points": 1001,
+            "accept": "distance < threshold",
+            "selection": "first closest observed rate"
+          },
+          "points": [
+            {
+              "target_fpir": 0.3,
+              "threshold": 0.8322560450091144,
+              "fpir": 0.30083952158769794,
+              "false_positives": 36623,
+              "correct_rank1": 2644,
+              "correct_rank20": 4059,
+              "tpir_rank1": 0.04375817155718849,
+              "tpir_rank20": 0.06717640633533588
+            },
+            {
+              "target_fpir": 0.2,
+              "threshold": 0.8081674797598795,
+              "fpir": 0.19930012486035356,
+              "false_positives": 24262,
+              "correct_rank1": 1882,
+              "correct_rank20": 2734,
+              "tpir_rank1": 0.03114707975439816,
+              "tpir_rank20": 0.04524767058901412
+            },
+            {
+              "target_fpir": 0.1,
+              "threshold": 0.774881462324573,
+              "fpir": 0.10006078727738714,
+              "false_positives": 12181,
+              "correct_rank1": 1072,
+              "correct_rank20": 1424,
+              "tpir_rank1": 0.017741588467967497,
+              "tpir_rank20": 0.023567184681329956
+            },
+            {
+              "target_fpir": 0.01,
+              "threshold": 0.6995499491815109,
+              "fpir": 0.009947755799434842,
+              "false_positives": 1211,
+              "correct_rank1": 197,
+              "correct_rank20": 211,
+              "tpir_rank1": 0.0032603478807738777,
+              "tpir_rank20": 0.0034920477301689755
+            },
+            {
+              "target_fpir": 0.003,
+              "threshold": 0.6754613839322758,
+              "fpir": 0.0029818623907471907,
+              "false_positives": 363,
+              "correct_rank1": 102,
+              "correct_rank20": 104,
+              "tpir_rank1": 0.0016880989027357133,
+              "tpir_rank20": 0.0017211988812207272
+            }
+          ],
+          "auc_rank1": 0.06843623484096927,
+          "auc_rank20": 0.13009162085790715,
+          "rank1": 0.12194032073879152,
+          "rank20": 0.28406401535839004
+        },
+        "without_cross_partition_copies": {
+          "gallery_images": 60294,
+          "gallery_identities": 3000,
+          "mated_probes": 60297,
+          "probe_identities": 2999,
+          "unmated_probes": 121610,
+          "singleton_identities": 988,
+          "singleton_mated_probes": 2512,
+          "template": "mean across photos",
+          "grid": {
+            "minimum": 0.5134358795352082,
+            "maximum": 1.0713412286523794,
+            "step": 0.0005579053491171712,
+            "points": 1001,
+            "accept": "distance < threshold",
+            "selection": "first closest observed rate"
+          },
+          "points": [
+            {
+              "target_fpir": 0.3,
+              "threshold": 0.831999833881113,
+              "fpir": 0.2997862017926157,
+              "false_positives": 36457,
+              "correct_rank1": 2625,
+              "correct_rank20": 4031,
+              "tpir_rank1": 0.043534504204189264,
+              "tpir_rank20": 0.06685241388460454
+            },
+            {
+              "target_fpir": 0.2,
+              "threshold": 0.8085678092181918,
+              "fpir": 0.2009291999013239,
+              "false_positives": 24435,
+              "correct_rank1": 1896,
+              "correct_rank20": 2757,
+              "tpir_rank1": 0.03144435046519727,
+              "tpir_rank20": 0.04572366784417135
+            },
+            {
+              "target_fpir": 0.1,
+              "threshold": 0.7745355829220444,
+              "fpir": 0.09930104432201299,
+              "false_positives": 12076,
+              "correct_rank1": 1062,
+              "correct_rank20": 1411,
+              "tpir_rank1": 0.017612816558037713,
+              "tpir_rank20": 0.023400832545566113
+            },
+            {
+              "target_fpir": 0.01,
+              "threshold": 0.6992183607912262,
+              "fpir": 0.009892278595510237,
+              "false_positives": 1203,
+              "correct_rank1": 194,
+              "correct_rank20": 207,
+              "tpir_rank1": 0.0032174071678524635,
+              "tpir_rank20": 0.0034330066172446392
+            },
+            {
+              "target_fpir": 0.003,
+              "threshold": 0.6752284307791878,
+              "fpir": 0.003001397911355974,
+              "false_positives": 365,
+              "correct_rank1": 100,
+              "correct_rank20": 102,
+              "tpir_rank1": 0.0016584573030167338,
+              "tpir_rank20": 0.0016916264490770686
+            }
+          ],
+          "auc_rank1": 0.06850999347763014,
+          "auc_rank20": 0.1303915873804816,
+          "rank1": 0.12282534786141931,
+          "rank20": 0.2928006368476044,
+          "matlab_default_mean": {
+            "grid": {
+              "minimum": 0.5620261403040603,
+              "maximum": 1.0000000539265144,
+              "step": 0.0004379739136224541,
+              "points": 1001,
+              "accept": "distance < threshold",
+              "selection": "first closest observed rate"
+            },
+            "points": [
+              {
+                "target_fpir": 0.3,
+                "threshold": 0.8322560450091144,
+                "fpir": 0.30079763177370283,
+                "false_positives": 36580,
+                "correct_rank1": 2638,
+                "correct_rank20": 4053,
+                "tpir_rank1": 0.04375010365358144,
+                "tpir_rank20": 0.06721727449126823
+              },
+              {
+                "target_fpir": 0.2,
+                "threshold": 0.8081674797598795,
+                "fpir": 0.1992517062741551,
+                "false_positives": 24231,
+                "correct_rank1": 1878,
+                "correct_rank20": 2730,
+                "tpir_rank1": 0.03114582815065426,
+                "tpir_rank20": 0.045275884372356835
+              },
+              {
+                "target_fpir": 0.1,
+                "threshold": 0.774881462324573,
+                "fpir": 0.10005756105583423,
+                "false_positives": 12168,
+                "correct_rank1": 1070,
+                "correct_rank20": 1422,
+                "tpir_rank1": 0.01774549314227905,
+                "tpir_rank20": 0.023583262848897956
+              },
+              {
+                "target_fpir": 0.01,
+                "threshold": 0.6995499491815109,
+                "fpir": 0.009958062659320779,
+                "false_positives": 1211,
+                "correct_rank1": 197,
+                "correct_rank20": 211,
+                "tpir_rank1": 0.0032671608869429655,
+                "tpir_rank20": 0.0034993449093653085
+              },
+              {
+                "target_fpir": 0.003,
+                "threshold": 0.6754613839322758,
+                "fpir": 0.0029849518954033387,
+                "false_positives": 363,
+                "correct_rank1": 102,
+                "correct_rank20": 104,
+                "tpir_rank1": 0.0016916264490770686,
+                "tpir_rank20": 0.0017247955951374032
+              }
+            ],
+            "auc_rank1": 0.06840257573952278,
+            "auc_rank20": 0.13016906287290186,
+            "rank1": 0.12189661177172993,
+            "rank20": 0.28422641259100784
+          }
+        }
+      }
+    }
+  },
+  "images": 242453
+}

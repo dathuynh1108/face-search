@@ -1,0 +1,264 @@
+{
+  "task": "verification",
+  "archive_sha256": "2fbb0876bc4761217c6de5576905e2524b8ca50ad7905720a5b4b378a0ff8e13",
+  "device": "mps",
+  "gpu": "Apple MPS",
+  "torch": "2.11.0",
+  "opencv": "5.1.0",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "batch": 32,
+  "protocol": "flip",
+  "precision": "float32",
+  "input": "Released crops, bilinear resize to 112x112 RGB, no detector or gates",
+  "models": {
+    "cnn": {
+      "sha256": "a566a62357f0c55b679d9ff2f022a294486568be0c00665d39029d0e46a8109b",
+      "metrics": {
+        "positive_pairs": 5320,
+        "negative_pairs": 5320,
+        "grid": {
+          "minimum": 0.20000000000000007,
+          "maximum": 2.0,
+          "step": 0.001,
+          "points": 1801,
+          "accept": "distance < threshold",
+          "selection": "first closest observed rate"
+        },
+        "points": [
+          {
+            "target_far": 0.3,
+            "threshold": 1.13,
+            "far": 0.29849624060150376,
+            "tar": 0.5524436090225564,
+            "false_accepts": 1588,
+            "true_accepts": 2939
+          },
+          {
+            "target_far": 0.1,
+            "threshold": 1.0250000000000001,
+            "far": 0.0994360902255639,
+            "tar": 0.30507518796992483,
+            "false_accepts": 529,
+            "true_accepts": 1623
+          },
+          {
+            "target_far": 0.01,
+            "threshold": 0.8790000000000001,
+            "far": 0.009774436090225564,
+            "tar": 0.08195488721804511,
+            "false_accepts": 52,
+            "true_accepts": 436
+          },
+          {
+            "target_far": 0.001,
+            "threshold": 0.7660000000000001,
+            "far": 0.0009398496240601503,
+            "tar": 0.022556390977443608,
+            "false_accepts": 5,
+            "true_accepts": 120
+          }
+        ],
+        "auc": 0.6788355227825202,
+        "folds": [
+          {
+            "fold": 1,
+            "threshold": 1.1560000000000001,
+            "correct": 676,
+            "pairs": 1064,
+            "accuracy": 0.6353383458646616
+          },
+          {
+            "fold": 2,
+            "threshold": 1.1560000000000001,
+            "correct": 674,
+            "pairs": 1064,
+            "accuracy": 0.6334586466165414
+          },
+          {
+            "fold": 3,
+            "threshold": 1.165,
+            "correct": 676,
+            "pairs": 1064,
+            "accuracy": 0.6353383458646616
+          },
+          {
+            "fold": 4,
+            "threshold": 1.098,
+            "correct": 670,
+            "pairs": 1064,
+            "accuracy": 0.6296992481203008
+          },
+          {
+            "fold": 5,
+            "threshold": 1.096,
+            "correct": 678,
+            "pairs": 1064,
+            "accuracy": 0.6372180451127819
+          },
+          {
+            "fold": 6,
+            "threshold": 1.098,
+            "correct": 659,
+            "pairs": 1064,
+            "accuracy": 0.6193609022556391
+          },
+          {
+            "fold": 7,
+            "threshold": 1.1560000000000001,
+            "correct": 643,
+            "pairs": 1064,
+            "accuracy": 0.6043233082706767
+          },
+          {
+            "fold": 8,
+            "threshold": 1.1560000000000001,
+            "correct": 657,
+            "pairs": 1064,
+            "accuracy": 0.6174812030075187
+          },
+          {
+            "fold": 9,
+            "threshold": 1.098,
+            "correct": 655,
+            "pairs": 1064,
+            "accuracy": 0.6156015037593985
+          },
+          {
+            "fold": 10,
+            "threshold": 1.098,
+            "correct": 674,
+            "pairs": 1064,
+            "accuracy": 0.6334586466165414
+          }
+        ],
+        "mean_accuracy": 0.6261278195488722
+      }
+    },
+    "vit": {
+      "sha256": "143ded01bf5794aafff91fcd1e3f3408bfbf6b890fc8482274f1c97a82fa7542",
+      "metrics": {
+        "positive_pairs": 5320,
+        "negative_pairs": 5320,
+        "grid": {
+          "minimum": 0.20000000000000007,
+          "maximum": 2.0,
+          "step": 0.001,
+          "points": 1801,
+          "accept": "distance < threshold",
+          "selection": "first closest observed rate"
+        },
+        "points": [
+          {
+            "target_far": 0.3,
+            "threshold": 1.3159999999999998,
+            "far": 0.29849624060150376,
+            "tar": 0.6913533834586466,
+            "false_accepts": 1588,
+            "true_accepts": 3678
+          },
+          {
+            "target_far": 0.1,
+            "threshold": 1.2389999999999999,
+            "far": 0.1,
+            "tar": 0.43703007518796994,
+            "false_accepts": 532,
+            "true_accepts": 2325
+          },
+          {
+            "target_far": 0.01,
+            "threshold": 1.0990000000000002,
+            "far": 0.009962406015037594,
+            "tar": 0.15545112781954887,
+            "false_accepts": 53,
+            "true_accepts": 827
+          },
+          {
+            "target_far": 0.001,
+            "threshold": 0.9920000000000001,
+            "far": 0.0009398496240601503,
+            "tar": 0.056766917293233084,
+            "false_accepts": 5,
+            "true_accepts": 302
+          }
+        ],
+        "auc": 0.7611097292102437,
+        "folds": [
+          {
+            "fold": 1,
+            "threshold": 1.307,
+            "correct": 765,
+            "pairs": 1064,
+            "accuracy": 0.7189849624060151
+          },
+          {
+            "fold": 2,
+            "threshold": 1.307,
+            "correct": 744,
+            "pairs": 1064,
+            "accuracy": 0.6992481203007519
+          },
+          {
+            "fold": 3,
+            "threshold": 1.307,
+            "correct": 760,
+            "pairs": 1064,
+            "accuracy": 0.7142857142857143
+          },
+          {
+            "fold": 4,
+            "threshold": 1.307,
+            "correct": 746,
+            "pairs": 1064,
+            "accuracy": 0.7011278195488722
+          },
+          {
+            "fold": 5,
+            "threshold": 1.303,
+            "correct": 719,
+            "pairs": 1064,
+            "accuracy": 0.6757518796992481
+          },
+          {
+            "fold": 6,
+            "threshold": 1.307,
+            "correct": 744,
+            "pairs": 1064,
+            "accuracy": 0.6992481203007519
+          },
+          {
+            "fold": 7,
+            "threshold": 1.307,
+            "correct": 747,
+            "pairs": 1064,
+            "accuracy": 0.7020676691729323
+          },
+          {
+            "fold": 8,
+            "threshold": 1.307,
+            "correct": 749,
+            "pairs": 1064,
+            "accuracy": 0.7039473684210527
+          },
+          {
+            "fold": 9,
+            "threshold": 1.307,
+            "correct": 730,
+            "pairs": 1064,
+            "accuracy": 0.6860902255639098
+          },
+          {
+            "fold": 10,
+            "threshold": 1.307,
+            "correct": 754,
+            "pairs": 1064,
+            "accuracy": 0.7086466165413534
+          }
+        ],
+        "mean_accuracy": 0.7009398496240602
+      }
+    }
+  },
+  "images": 10051,
+  "rgb_sha256": "c9daa2920438cb83f6151fc65dd7a075c7d4ea71bfe369347b306c1f9fe4c7f0"
+}

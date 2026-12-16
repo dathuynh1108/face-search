@@ -1,0 +1,1964 @@
+{
+  "manifest": {
+    "archive": "055f7d9c632d7370e6fb4afc7468d40f970c34a80d4c6f50ffec63f5a8d536c0",
+    "input_count": 8938,
+    "batch": 16,
+    "device": "cuda:0",
+    "torch": "2.11.0+cu128",
+    "weights": [
+      "6d1de9c2944f2ccddca5f5e010ea5ae64a39845a86311af6fdf30841b0a5a16d",
+      "9bdcd0e072df0d21e92288b40ea1d1b3cf7173c44728ab9c45c4d673f361e018",
+      "a566a62357f0c55b679d9ff2f022a294486568be0c00665d39029d0e46a8109b",
+      "143ded01bf5794aafff91fcd1e3f3408bfbf6b890fc8482274f1c97a82fa7542"
+    ],
+    "format": 2
+  },
+  "scoring_device": "cuda:0",
+  "target_fpir": 0.003,
+  "identities": 5747,
+  "assigned_to_test": 2872,
+  "aligned": 8938,
+  "capture_outcomes": {
+    "MULTIPLE_FACES": 1774,
+    "FACE_TOO_SMALL": 5059,
+    "ok": 1979,
+    "BLURRY": 99,
+    "TILTED_FACE": 16,
+    "EXCESSIVE_PITCH": 8,
+    "EXCESSIVE_YAW": 3
+  },
+  "stage_seconds": {
+    "shared": 73.414,
+    "cnn": 11.071,
+    "vit": 15.179
+  },
+  "experiments": {
+    "capture_7": {
+      "calibration": {
+        "gallery_size": 7,
+        "groups": 24,
+        "enrollment_candidates": 841,
+        "enrollment_passed": 174,
+        "enrolled": 168,
+        "cnn": {
+          "known_total": 316,
+          "known_usable": 100,
+          "outside_total": 2034,
+          "outside_usable": 466,
+          "rank1_correct": 100,
+          "rank1": 1.0,
+          "mate_cosine_median": 0.750671,
+          "outside_max_cosine_p99": 0.233789,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 100,
+              "wrong_name": 0,
+              "known_abstained": 0,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0081761
+              ],
+              "mate_below_tau": 0,
+              "fnir_rank1": 0.0,
+              "miss_all_known": 0.6835443,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.539,
+              "delta": 0.0,
+              "correct": 100,
+              "wrong_name": 0,
+              "known_abstained": 0,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0081761
+              ],
+              "mate_below_tau": 0,
+              "fnir_rank1": 0.0,
+              "miss_all_known": 0.6835443,
+              "fpir_all": 0.0
+            },
+            "fixed_margin": {
+              "tau": 0.539,
+              "delta": 0.08,
+              "correct": 100,
+              "wrong_name": 0,
+              "known_abstained": 0,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0081761
+              ],
+              "mate_below_tau": 0,
+              "fnir_rank1": 0.0,
+              "miss_all_known": 0.6835443,
+              "fpir_all": 0.0
+            },
+            "joint": {
+              "tau": 0.539,
+              "delta": 0.0,
+              "correct": 100,
+              "wrong_name": 0,
+              "known_abstained": 0,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0081761
+              ],
+              "mate_below_tau": 0,
+              "fnir_rank1": 0.0,
+              "miss_all_known": 0.6835443,
+              "fpir_all": 0.0
+            }
+          }
+        },
+        "vit": {
+          "known_total": 316,
+          "known_usable": 100,
+          "outside_total": 2034,
+          "outside_usable": 466,
+          "rank1_correct": 100,
+          "rank1": 1.0,
+          "mate_cosine_median": 0.604702,
+          "outside_max_cosine_p99": 0.14114,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 98,
+              "wrong_name": 0,
+              "known_abstained": 2,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0081761
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.02,
+              "miss_all_known": 0.6898734,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.379,
+              "delta": 0.0,
+              "correct": 100,
+              "wrong_name": 0,
+              "known_abstained": 0,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0081761
+              ],
+              "mate_below_tau": 0,
+              "fnir_rank1": 0.0,
+              "miss_all_known": 0.6835443,
+              "fpir_all": 0.0
+            },
+            "fixed_margin": {
+              "tau": 0.379,
+              "delta": 0.08,
+              "correct": 100,
+              "wrong_name": 0,
+              "known_abstained": 0,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0081761
+              ],
+              "mate_below_tau": 0,
+              "fnir_rank1": 0.0,
+              "miss_all_known": 0.6835443,
+              "fpir_all": 0.0
+            },
+            "joint": {
+              "tau": 0.379,
+              "delta": 0.0,
+              "correct": 100,
+              "wrong_name": 0,
+              "known_abstained": 0,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0081761
+              ],
+              "mate_below_tau": 0,
+              "fnir_rank1": 0.0,
+              "miss_all_known": 0.6835443,
+              "fpir_all": 0.0
+            }
+          }
+        }
+      },
+      "held_out": {
+        "gallery_size": 7,
+        "groups": 24,
+        "enrollment_candidates": 839,
+        "enrollment_passed": 173,
+        "enrolled": 168,
+        "cnn": {
+          "known_total": 318,
+          "known_usable": 101,
+          "outside_total": 2033,
+          "outside_usable": 442,
+          "rank1_correct": 99,
+          "rank1": 0.980198,
+          "mate_cosine_median": 0.736756,
+          "outside_max_cosine_p99": 0.229115,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 99,
+              "wrong_name": 0,
+              "known_abstained": 2,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0086162
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.019802,
+              "miss_all_known": 0.6886792,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.539,
+              "delta": 0.0,
+              "correct": 99,
+              "wrong_name": 0,
+              "known_abstained": 2,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0086162
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.019802,
+              "miss_all_known": 0.6886792,
+              "fpir_all": 0.0
+            },
+            "fixed_margin": {
+              "tau": 0.539,
+              "delta": 0.08,
+              "correct": 99,
+              "wrong_name": 0,
+              "known_abstained": 2,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0086162
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.019802,
+              "miss_all_known": 0.6886792,
+              "fpir_all": 0.0
+            },
+            "joint": {
+              "tau": 0.539,
+              "delta": 0.0,
+              "correct": 99,
+              "wrong_name": 0,
+              "known_abstained": 2,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0086162
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.019802,
+              "miss_all_known": 0.6886792,
+              "fpir_all": 0.0
+            }
+          }
+        },
+        "vit": {
+          "known_total": 318,
+          "known_usable": 101,
+          "outside_total": 2033,
+          "outside_usable": 442,
+          "rank1_correct": 101,
+          "rank1": 1.0,
+          "mate_cosine_median": 0.610543,
+          "outside_max_cosine_p99": 0.128064,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 97,
+              "wrong_name": 0,
+              "known_abstained": 4,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0086162
+              ],
+              "mate_below_tau": 4,
+              "fnir_rank1": 0.039604,
+              "miss_all_known": 0.6949686,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.379,
+              "delta": 0.0,
+              "correct": 98,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0086162
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.029703,
+              "miss_all_known": 0.6918239,
+              "fpir_all": 0.0
+            },
+            "fixed_margin": {
+              "tau": 0.379,
+              "delta": 0.08,
+              "correct": 98,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0086162
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.029703,
+              "miss_all_known": 0.6918239,
+              "fpir_all": 0.0
+            },
+            "joint": {
+              "tau": 0.379,
+              "delta": 0.0,
+              "correct": 98,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0086162
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.029703,
+              "miss_all_known": 0.6918239,
+              "fpir_all": 0.0
+            }
+          }
+        }
+      }
+    },
+    "aligned_7": {
+      "calibration": {
+        "gallery_size": 7,
+        "groups": 120,
+        "enrollment_candidates": 841,
+        "enrollment_passed": 841,
+        "enrolled": 840,
+        "cnn": {
+          "known_total": 1596,
+          "known_usable": 1596,
+          "outside_total": 2034,
+          "outside_usable": 2034,
+          "rank1_correct": 1594,
+          "rank1": 0.9987469,
+          "mate_cosine_median": 0.74283,
+          "outside_max_cosine_p99": 0.224463,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 1579,
+              "wrong_name": 0,
+              "known_abstained": 17,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 17,
+              "fnir_rank1": 0.0106516,
+              "miss_all_known": 0.0106516,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.287,
+              "delta": 0.0,
+              "correct": 1592,
+              "wrong_name": 0,
+              "known_abstained": 4,
+              "false_positives": 3,
+              "fpir": 0.0014749,
+              "fpir_95": [
+                0.0005017,
+                0.0043276
+              ],
+              "mate_below_tau": 4,
+              "fnir_rank1": 0.0025063,
+              "miss_all_known": 0.0025063,
+              "fpir_all": 0.0014749
+            },
+            "fixed_margin": {
+              "tau": 0.287,
+              "delta": 0.08,
+              "correct": 1592,
+              "wrong_name": 0,
+              "known_abstained": 4,
+              "false_positives": 3,
+              "fpir": 0.0014749,
+              "fpir_95": [
+                0.0005017,
+                0.0043276
+              ],
+              "mate_below_tau": 4,
+              "fnir_rank1": 0.0025063,
+              "miss_all_known": 0.0025063,
+              "fpir_all": 0.0014749
+            },
+            "joint": {
+              "tau": 0.287,
+              "delta": 0.0,
+              "correct": 1592,
+              "wrong_name": 0,
+              "known_abstained": 4,
+              "false_positives": 3,
+              "fpir": 0.0014749,
+              "fpir_95": [
+                0.0005017,
+                0.0043276
+              ],
+              "mate_below_tau": 4,
+              "fnir_rank1": 0.0025063,
+              "miss_all_known": 0.0025063,
+              "fpir_all": 0.0014749
+            },
+            "guarded": {
+              "tau": 0.302,
+              "delta": 0.08,
+              "correct": 1591,
+              "wrong_name": 0,
+              "known_abstained": 5,
+              "false_positives": 1,
+              "fpir": 0.0004916,
+              "fpir_95": [
+                8.68e-05,
+                0.0027797
+              ],
+              "mate_below_tau": 5,
+              "fnir_rank1": 0.0031328,
+              "miss_all_known": 0.0031328,
+              "fpir_all": 0.0004916
+            },
+            "capture_transfer": {
+              "tau": 0.539,
+              "delta": 0.08,
+              "correct": 1546,
+              "wrong_name": 0,
+              "known_abstained": 50,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 50,
+              "fnir_rank1": 0.0313283,
+              "miss_all_known": 0.0313283,
+              "fpir_all": 0.0
+            }
+          }
+        },
+        "vit": {
+          "known_total": 1596,
+          "known_usable": 1596,
+          "outside_total": 2034,
+          "outside_usable": 2034,
+          "rank1_correct": 1595,
+          "rank1": 0.9993734,
+          "mate_cosine_median": 0.607753,
+          "outside_max_cosine_p99": 0.141043,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 1541,
+              "wrong_name": 0,
+              "known_abstained": 55,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 55,
+              "fnir_rank1": 0.0344612,
+              "miss_all_known": 0.0344612,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 1592,
+              "wrong_name": 0,
+              "known_abstained": 4,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 4,
+              "fnir_rank1": 0.0025063,
+              "miss_all_known": 0.0025063,
+              "fpir_all": 0.0
+            },
+            "fixed_margin": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 1592,
+              "wrong_name": 0,
+              "known_abstained": 4,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 4,
+              "fnir_rank1": 0.0025063,
+              "miss_all_known": 0.0025063,
+              "fpir_all": 0.0
+            },
+            "joint": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 1592,
+              "wrong_name": 0,
+              "known_abstained": 4,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 4,
+              "fnir_rank1": 0.0025063,
+              "miss_all_known": 0.0025063,
+              "fpir_all": 0.0
+            },
+            "guarded": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 1592,
+              "wrong_name": 0,
+              "known_abstained": 4,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 4,
+              "fnir_rank1": 0.0025063,
+              "miss_all_known": 0.0025063,
+              "fpir_all": 0.0
+            },
+            "capture_transfer": {
+              "tau": 0.379,
+              "delta": 0.08,
+              "correct": 1581,
+              "wrong_name": 0,
+              "known_abstained": 15,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 15,
+              "fnir_rank1": 0.0093985,
+              "miss_all_known": 0.0093985,
+              "fpir_all": 0.0
+            }
+          }
+        }
+      },
+      "held_out": {
+        "gallery_size": 7,
+        "groups": 119,
+        "enrollment_candidates": 839,
+        "enrollment_passed": 839,
+        "enrolled": 833,
+        "cnn": {
+          "known_total": 1585,
+          "known_usable": 1585,
+          "outside_total": 2033,
+          "outside_usable": 2033,
+          "rank1_correct": 1580,
+          "rank1": 0.9968454,
+          "mate_cosine_median": 0.750056,
+          "outside_max_cosine_p99": 0.222479,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 1567,
+              "wrong_name": 0,
+              "known_abstained": 18,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.001886
+              ],
+              "mate_below_tau": 18,
+              "fnir_rank1": 0.0113565,
+              "miss_all_known": 0.0113565,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.287,
+              "delta": 0.0,
+              "correct": 1576,
+              "wrong_name": 0,
+              "known_abstained": 9,
+              "false_positives": 3,
+              "fpir": 0.0014757,
+              "fpir_95": [
+                0.000502,
+                0.0043297
+              ],
+              "mate_below_tau": 9,
+              "fnir_rank1": 0.0056782,
+              "miss_all_known": 0.0056782,
+              "fpir_all": 0.0014757
+            },
+            "fixed_margin": {
+              "tau": 0.287,
+              "delta": 0.08,
+              "correct": 1576,
+              "wrong_name": 0,
+              "known_abstained": 9,
+              "false_positives": 3,
+              "fpir": 0.0014757,
+              "fpir_95": [
+                0.000502,
+                0.0043297
+              ],
+              "mate_below_tau": 9,
+              "fnir_rank1": 0.0056782,
+              "miss_all_known": 0.0056782,
+              "fpir_all": 0.0014757
+            },
+            "joint": {
+              "tau": 0.287,
+              "delta": 0.0,
+              "correct": 1576,
+              "wrong_name": 0,
+              "known_abstained": 9,
+              "false_positives": 3,
+              "fpir": 0.0014757,
+              "fpir_95": [
+                0.000502,
+                0.0043297
+              ],
+              "mate_below_tau": 9,
+              "fnir_rank1": 0.0056782,
+              "miss_all_known": 0.0056782,
+              "fpir_all": 0.0014757
+            },
+            "guarded": {
+              "tau": 0.302,
+              "delta": 0.08,
+              "correct": 1576,
+              "wrong_name": 0,
+              "known_abstained": 9,
+              "false_positives": 1,
+              "fpir": 0.0004919,
+              "fpir_95": [
+                8.68e-05,
+                0.0027811
+              ],
+              "mate_below_tau": 9,
+              "fnir_rank1": 0.0056782,
+              "miss_all_known": 0.0056782,
+              "fpir_all": 0.0004919
+            },
+            "capture_transfer": {
+              "tau": 0.539,
+              "delta": 0.08,
+              "correct": 1542,
+              "wrong_name": 0,
+              "known_abstained": 43,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.001886
+              ],
+              "mate_below_tau": 43,
+              "fnir_rank1": 0.0271293,
+              "miss_all_known": 0.0271293,
+              "fpir_all": 0.0
+            }
+          },
+          "absolute_query_yaw": {
+            "0_to_20": {
+              "count": 1351,
+              "median_mate": 0.751241,
+              "correct": {
+                "current": 1337,
+                "score_only": 1345,
+                "fixed_margin": 1345,
+                "joint": 1345,
+                "guarded": 1345,
+                "capture_transfer": 1316
+              }
+            },
+            "20_to_45": {
+              "count": 225,
+              "median_mate": 0.745051,
+              "correct": {
+                "current": 222,
+                "score_only": 223,
+                "fixed_margin": 223,
+                "joint": 223,
+                "guarded": 223,
+                "capture_transfer": 219
+              }
+            },
+            "45_to_70": {
+              "count": 9,
+              "median_mate": 0.673853,
+              "correct": {
+                "current": 8,
+                "score_only": 8,
+                "fixed_margin": 8,
+                "joint": 8,
+                "guarded": 8,
+                "capture_transfer": 7
+              }
+            }
+          }
+        },
+        "vit": {
+          "known_total": 1585,
+          "known_usable": 1585,
+          "outside_total": 2033,
+          "outside_usable": 2033,
+          "rank1_correct": 1581,
+          "rank1": 0.9974763,
+          "mate_cosine_median": 0.612473,
+          "outside_max_cosine_p99": 0.140335,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 1543,
+              "wrong_name": 0,
+              "known_abstained": 42,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.001886
+              ],
+              "mate_below_tau": 42,
+              "fnir_rank1": 0.0264984,
+              "miss_all_known": 0.0264984,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 1575,
+              "wrong_name": 0,
+              "known_abstained": 10,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.001886
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0063091,
+              "miss_all_known": 0.0063091,
+              "fpir_all": 0.0
+            },
+            "fixed_margin": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 1575,
+              "wrong_name": 0,
+              "known_abstained": 10,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.001886
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0063091,
+              "miss_all_known": 0.0063091,
+              "fpir_all": 0.0
+            },
+            "joint": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 1575,
+              "wrong_name": 0,
+              "known_abstained": 10,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.001886
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0063091,
+              "miss_all_known": 0.0063091,
+              "fpir_all": 0.0
+            },
+            "guarded": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 1575,
+              "wrong_name": 0,
+              "known_abstained": 10,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.001886
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0063091,
+              "miss_all_known": 0.0063091,
+              "fpir_all": 0.0
+            },
+            "capture_transfer": {
+              "tau": 0.379,
+              "delta": 0.08,
+              "correct": 1565,
+              "wrong_name": 0,
+              "known_abstained": 20,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.001886
+              ],
+              "mate_below_tau": 20,
+              "fnir_rank1": 0.0126183,
+              "miss_all_known": 0.0126183,
+              "fpir_all": 0.0
+            }
+          },
+          "absolute_query_yaw": {
+            "0_to_20": {
+              "count": 1351,
+              "median_mate": 0.614913,
+              "correct": {
+                "current": 1316,
+                "score_only": 1345,
+                "fixed_margin": 1345,
+                "joint": 1345,
+                "guarded": 1345,
+                "capture_transfer": 1335
+              }
+            },
+            "20_to_45": {
+              "count": 225,
+              "median_mate": 0.604877,
+              "correct": {
+                "current": 219,
+                "score_only": 222,
+                "fixed_margin": 222,
+                "joint": 222,
+                "guarded": 222,
+                "capture_transfer": 222
+              }
+            },
+            "45_to_70": {
+              "count": 9,
+              "median_mate": 0.535476,
+              "correct": {
+                "current": 8,
+                "score_only": 8,
+                "fixed_margin": 8,
+                "joint": 8,
+                "guarded": 8,
+                "capture_transfer": 8
+              }
+            }
+          }
+        }
+      },
+      "three_stills": {
+        "gallery_size": 7,
+        "groups": 43,
+        "enrollment_candidates": 305,
+        "enrollment_passed": 305,
+        "enrolled": 301,
+        "cnn": {
+          "known_total": 301,
+          "known_usable": 301,
+          "outside_total": 145,
+          "outside_usable": 145,
+          "rank1_correct": 300,
+          "rank1": 0.9966777,
+          "mate_cosine_median": 0.690167,
+          "outside_max_cosine_p99": 0.166015,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 298,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.0099668,
+              "miss_all_known": 0.0099668,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.287,
+              "delta": 0.0,
+              "correct": 299,
+              "wrong_name": 0,
+              "known_abstained": 2,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.0066445,
+              "miss_all_known": 0.0066445,
+              "fpir_all": 0.0
+            },
+            "fixed_margin": {
+              "tau": 0.287,
+              "delta": 0.08,
+              "correct": 299,
+              "wrong_name": 0,
+              "known_abstained": 2,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.0066445,
+              "miss_all_known": 0.0066445,
+              "fpir_all": 0.0
+            },
+            "joint": {
+              "tau": 0.287,
+              "delta": 0.0,
+              "correct": 299,
+              "wrong_name": 0,
+              "known_abstained": 2,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.0066445,
+              "miss_all_known": 0.0066445,
+              "fpir_all": 0.0
+            },
+            "guarded": {
+              "tau": 0.302,
+              "delta": 0.08,
+              "correct": 299,
+              "wrong_name": 0,
+              "known_abstained": 2,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.0066445,
+              "miss_all_known": 0.0066445,
+              "fpir_all": 0.0
+            },
+            "capture_transfer": {
+              "tau": 0.539,
+              "delta": 0.08,
+              "correct": 286,
+              "wrong_name": 0,
+              "known_abstained": 15,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 15,
+              "fnir_rank1": 0.0498339,
+              "miss_all_known": 0.0498339,
+              "fpir_all": 0.0
+            }
+          }
+        },
+        "vit": {
+          "known_total": 301,
+          "known_usable": 301,
+          "outside_total": 145,
+          "outside_usable": 145,
+          "rank1_correct": 299,
+          "rank1": 0.9933555,
+          "mate_cosine_median": 0.56862,
+          "outside_max_cosine_p99": 0.10066,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 287,
+              "wrong_name": 0,
+              "known_abstained": 14,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 12,
+              "fnir_rank1": 0.0465116,
+              "miss_all_known": 0.0465116,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 295,
+              "wrong_name": 0,
+              "known_abstained": 6,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.0199336,
+              "miss_all_known": 0.0199336,
+              "fpir_all": 0.0
+            },
+            "fixed_margin": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 295,
+              "wrong_name": 0,
+              "known_abstained": 6,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.0199336,
+              "miss_all_known": 0.0199336,
+              "fpir_all": 0.0
+            },
+            "joint": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 295,
+              "wrong_name": 0,
+              "known_abstained": 6,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.0199336,
+              "miss_all_known": 0.0199336,
+              "fpir_all": 0.0
+            },
+            "guarded": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 295,
+              "wrong_name": 0,
+              "known_abstained": 6,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 2,
+              "fnir_rank1": 0.0199336,
+              "miss_all_known": 0.0199336,
+              "fpir_all": 0.0
+            },
+            "capture_transfer": {
+              "tau": 0.379,
+              "delta": 0.08,
+              "correct": 294,
+              "wrong_name": 0,
+              "known_abstained": 7,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0258091
+              ],
+              "mate_below_tau": 4,
+              "fnir_rank1": 0.0232558,
+              "miss_all_known": 0.0232558,
+              "fpir_all": 0.0
+            }
+          }
+        }
+      }
+    },
+    "aligned_100": {
+      "calibration": {
+        "gallery_size": 100,
+        "groups": 8,
+        "enrollment_candidates": 841,
+        "enrollment_passed": 841,
+        "enrolled": 800,
+        "cnn": {
+          "known_total": 1515,
+          "known_usable": 1515,
+          "outside_total": 2034,
+          "outside_usable": 2034,
+          "rank1_correct": 1513,
+          "rank1": 0.9986799,
+          "mate_cosine_median": 0.743668,
+          "outside_max_cosine_p99": 0.302309,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 1499,
+              "wrong_name": 0,
+              "known_abstained": 16,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 16,
+              "fnir_rank1": 0.0105611,
+              "miss_all_known": 0.0105611,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.387,
+              "delta": 0.0,
+              "correct": 1510,
+              "wrong_name": 0,
+              "known_abstained": 5,
+              "false_positives": 1,
+              "fpir": 0.0004916,
+              "fpir_95": [
+                8.68e-05,
+                0.0027797
+              ],
+              "mate_below_tau": 5,
+              "fnir_rank1": 0.0033003,
+              "miss_all_known": 0.0033003,
+              "fpir_all": 0.0004916
+            },
+            "fixed_margin": {
+              "tau": 0.387,
+              "delta": 0.08,
+              "correct": 1510,
+              "wrong_name": 0,
+              "known_abstained": 5,
+              "false_positives": 1,
+              "fpir": 0.0004916,
+              "fpir_95": [
+                8.68e-05,
+                0.0027797
+              ],
+              "mate_below_tau": 5,
+              "fnir_rank1": 0.0033003,
+              "miss_all_known": 0.0033003,
+              "fpir_all": 0.0004916
+            },
+            "joint": {
+              "tau": 0.387,
+              "delta": 0.0,
+              "correct": 1510,
+              "wrong_name": 0,
+              "known_abstained": 5,
+              "false_positives": 1,
+              "fpir": 0.0004916,
+              "fpir_95": [
+                8.68e-05,
+                0.0027797
+              ],
+              "mate_below_tau": 5,
+              "fnir_rank1": 0.0033003,
+              "miss_all_known": 0.0033003,
+              "fpir_all": 0.0004916
+            },
+            "guarded": {
+              "tau": 0.387,
+              "delta": 0.08,
+              "correct": 1510,
+              "wrong_name": 0,
+              "known_abstained": 5,
+              "false_positives": 1,
+              "fpir": 0.0004916,
+              "fpir_95": [
+                8.68e-05,
+                0.0027797
+              ],
+              "mate_below_tau": 5,
+              "fnir_rank1": 0.0033003,
+              "miss_all_known": 0.0033003,
+              "fpir_all": 0.0004916
+            }
+          }
+        },
+        "vit": {
+          "known_total": 1515,
+          "known_usable": 1515,
+          "outside_total": 2034,
+          "outside_usable": 2034,
+          "rank1_correct": 1512,
+          "rank1": 0.9980198,
+          "mate_cosine_median": 0.609412,
+          "outside_max_cosine_p99": 0.179438,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 1464,
+              "wrong_name": 0,
+              "known_abstained": 51,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 51,
+              "fnir_rank1": 0.0336634,
+              "miss_all_known": 0.0336634,
+              "fpir_all": 0.0
+            },
+            "score_only": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 1512,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.0019802,
+              "miss_all_known": 0.0019802,
+              "fpir_all": 0.0
+            },
+            "fixed_margin": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 1512,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.0019802,
+              "miss_all_known": 0.0019802,
+              "fpir_all": 0.0
+            },
+            "joint": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 1512,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.0019802,
+              "miss_all_known": 0.0019802,
+              "fpir_all": 0.0
+            },
+            "guarded": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 1512,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.0018851
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.0019802,
+              "miss_all_known": 0.0019802,
+              "fpir_all": 0.0
+            }
+          }
+        }
+      },
+      "held_out": {
+        "gallery_size": 100,
+        "groups": 8,
+        "enrollment_candidates": 839,
+        "enrollment_passed": 839,
+        "enrolled": 800,
+        "cnn": {
+          "known_total": 1515,
+          "known_usable": 1515,
+          "outside_total": 2033,
+          "outside_usable": 2033,
+          "rank1_correct": 1507,
+          "rank1": 0.9947195,
+          "mate_cosine_median": 0.746268,
+          "outside_max_cosine_p99": 0.301739,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 1497,
+              "wrong_name": 1,
+              "known_abstained": 17,
+              "false_positives": 1,
+              "fpir": 0.0004919,
+              "fpir_95": [
+                8.68e-05,
+                0.0027811
+              ],
+              "mate_below_tau": 18,
+              "fnir_rank1": 0.0118812,
+              "miss_all_known": 0.0118812,
+              "fpir_all": 0.0004919
+            },
+            "score_only": {
+              "tau": 0.387,
+              "delta": 0.0,
+              "correct": 1503,
+              "wrong_name": 1,
+              "known_abstained": 11,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 12,
+              "fnir_rank1": 0.0079208,
+              "miss_all_known": 0.0079208,
+              "fpir_all": 0.0009838
+            },
+            "fixed_margin": {
+              "tau": 0.387,
+              "delta": 0.08,
+              "correct": 1503,
+              "wrong_name": 1,
+              "known_abstained": 11,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 12,
+              "fnir_rank1": 0.0079208,
+              "miss_all_known": 0.0079208,
+              "fpir_all": 0.0009838
+            },
+            "joint": {
+              "tau": 0.387,
+              "delta": 0.0,
+              "correct": 1503,
+              "wrong_name": 1,
+              "known_abstained": 11,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 12,
+              "fnir_rank1": 0.0079208,
+              "miss_all_known": 0.0079208,
+              "fpir_all": 0.0009838
+            },
+            "guarded": {
+              "tau": 0.387,
+              "delta": 0.08,
+              "correct": 1503,
+              "wrong_name": 1,
+              "known_abstained": 11,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 12,
+              "fnir_rank1": 0.0079208,
+              "miss_all_known": 0.0079208,
+              "fpir_all": 0.0009838
+            }
+          }
+        },
+        "vit": {
+          "known_total": 1515,
+          "known_usable": 1515,
+          "outside_total": 2033,
+          "outside_usable": 2033,
+          "rank1_correct": 1507,
+          "rank1": 0.9947195,
+          "mate_cosine_median": 0.611118,
+          "outside_max_cosine_p99": 0.171914,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 1476,
+              "wrong_name": 1,
+              "known_abstained": 38,
+              "false_positives": 1,
+              "fpir": 0.0004919,
+              "fpir_95": [
+                8.68e-05,
+                0.0027811
+              ],
+              "mate_below_tau": 39,
+              "fnir_rank1": 0.0257426,
+              "miss_all_known": 0.0257426,
+              "fpir_all": 0.0004919
+            },
+            "score_only": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 1505,
+              "wrong_name": 1,
+              "known_abstained": 9,
+              "false_positives": 1,
+              "fpir": 0.0004919,
+              "fpir_95": [
+                8.68e-05,
+                0.0027811
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0066007,
+              "miss_all_known": 0.0066007,
+              "fpir_all": 0.0004919
+            },
+            "fixed_margin": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 1505,
+              "wrong_name": 1,
+              "known_abstained": 9,
+              "false_positives": 1,
+              "fpir": 0.0004919,
+              "fpir_95": [
+                8.68e-05,
+                0.0027811
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0066007,
+              "miss_all_known": 0.0066007,
+              "fpir_all": 0.0004919
+            },
+            "joint": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 1505,
+              "wrong_name": 1,
+              "known_abstained": 9,
+              "false_positives": 1,
+              "fpir": 0.0004919,
+              "fpir_95": [
+                8.68e-05,
+                0.0027811
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0066007,
+              "miss_all_known": 0.0066007,
+              "fpir_all": 0.0004919
+            },
+            "guarded": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 1505,
+              "wrong_name": 1,
+              "known_abstained": 9,
+              "false_positives": 1,
+              "fpir": 0.0004919,
+              "fpir_95": [
+                8.68e-05,
+                0.0027811
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0066007,
+              "miss_all_known": 0.0066007,
+              "fpir_all": 0.0004919
+            }
+          }
+        }
+      }
+    },
+    "aligned_500": {
+      "calibration": {
+        "gallery_size": 500,
+        "groups": 1,
+        "enrollment_candidates": 841,
+        "enrollment_passed": 841,
+        "enrolled": 500,
+        "cnn": {
+          "known_total": 939,
+          "known_usable": 939,
+          "outside_total": 2034,
+          "outside_usable": 2034,
+          "rank1_correct": 938,
+          "rank1": 0.998935,
+          "mate_cosine_median": 0.746434,
+          "outside_max_cosine_p99": 0.34612,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 931,
+              "wrong_name": 0,
+              "known_abstained": 8,
+              "false_positives": 2,
+              "fpir": 0.0009833,
+              "fpir_95": [
+                0.0002697,
+                0.0035782
+              ],
+              "mate_below_tau": 8,
+              "fnir_rank1": 0.0085197,
+              "miss_all_known": 0.0085197,
+              "fpir_all": 0.0009833
+            },
+            "score_only": {
+              "tau": 0.403,
+              "delta": 0.0,
+              "correct": 936,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 6,
+              "fpir": 0.0029499,
+              "fpir_95": [
+                0.0013526,
+                0.006421
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.0031949,
+              "miss_all_known": 0.0031949,
+              "fpir_all": 0.0029499
+            },
+            "fixed_margin": {
+              "tau": 0.403,
+              "delta": 0.08,
+              "correct": 936,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 6,
+              "fpir": 0.0029499,
+              "fpir_95": [
+                0.0013526,
+                0.006421
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.0031949,
+              "miss_all_known": 0.0031949,
+              "fpir_all": 0.0029499
+            },
+            "joint": {
+              "tau": 0.403,
+              "delta": 0.0,
+              "correct": 936,
+              "wrong_name": 0,
+              "known_abstained": 3,
+              "false_positives": 6,
+              "fpir": 0.0029499,
+              "fpir_95": [
+                0.0013526,
+                0.006421
+              ],
+              "mate_below_tau": 3,
+              "fnir_rank1": 0.0031949,
+              "miss_all_known": 0.0031949,
+              "fpir_all": 0.0029499
+            },
+            "guarded": {
+              "tau": 0.752,
+              "delta": 0.08,
+              "correct": 440,
+              "wrong_name": 0,
+              "known_abstained": 499,
+              "false_positives": 1,
+              "fpir": 0.0004916,
+              "fpir_95": [
+                8.68e-05,
+                0.0027797
+              ],
+              "mate_below_tau": 499,
+              "fnir_rank1": 0.5314164,
+              "miss_all_known": 0.5314164,
+              "fpir_all": 0.0004916
+            }
+          }
+        },
+        "vit": {
+          "known_total": 939,
+          "known_usable": 939,
+          "outside_total": 2034,
+          "outside_usable": 2034,
+          "rank1_correct": 938,
+          "rank1": 0.998935,
+          "mate_cosine_median": 0.611495,
+          "outside_max_cosine_p99": 0.199364,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 906,
+              "wrong_name": 0,
+              "known_abstained": 33,
+              "false_positives": 2,
+              "fpir": 0.0009833,
+              "fpir_95": [
+                0.0002697,
+                0.0035782
+              ],
+              "mate_below_tau": 33,
+              "fnir_rank1": 0.0351438,
+              "miss_all_known": 0.0351438,
+              "fpir_all": 0.0009833
+            },
+            "score_only": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 938,
+              "wrong_name": 0,
+              "known_abstained": 1,
+              "false_positives": 2,
+              "fpir": 0.0009833,
+              "fpir_95": [
+                0.0002697,
+                0.0035782
+              ],
+              "mate_below_tau": 1,
+              "fnir_rank1": 0.001065,
+              "miss_all_known": 0.001065,
+              "fpir_all": 0.0009833
+            },
+            "fixed_margin": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 938,
+              "wrong_name": 0,
+              "known_abstained": 1,
+              "false_positives": 2,
+              "fpir": 0.0009833,
+              "fpir_95": [
+                0.0002697,
+                0.0035782
+              ],
+              "mate_below_tau": 1,
+              "fnir_rank1": 0.001065,
+              "miss_all_known": 0.001065,
+              "fpir_all": 0.0009833
+            },
+            "joint": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 938,
+              "wrong_name": 0,
+              "known_abstained": 1,
+              "false_positives": 2,
+              "fpir": 0.0009833,
+              "fpir_95": [
+                0.0002697,
+                0.0035782
+              ],
+              "mate_below_tau": 1,
+              "fnir_rank1": 0.001065,
+              "miss_all_known": 0.001065,
+              "fpir_all": 0.0009833
+            },
+            "guarded": {
+              "tau": 0.51,
+              "delta": 0.08,
+              "correct": 852,
+              "wrong_name": 0,
+              "known_abstained": 87,
+              "false_positives": 1,
+              "fpir": 0.0004916,
+              "fpir_95": [
+                8.68e-05,
+                0.0027797
+              ],
+              "mate_below_tau": 87,
+              "fnir_rank1": 0.0926518,
+              "miss_all_known": 0.0926518,
+              "fpir_all": 0.0004916
+            }
+          }
+        }
+      },
+      "held_out": {
+        "gallery_size": 500,
+        "groups": 1,
+        "enrollment_candidates": 839,
+        "enrollment_passed": 839,
+        "enrolled": 500,
+        "cnn": {
+          "known_total": 937,
+          "known_usable": 937,
+          "outside_total": 2033,
+          "outside_usable": 2033,
+          "rank1_correct": 929,
+          "rank1": 0.9914621,
+          "mate_cosine_median": 0.748137,
+          "outside_max_cosine_p99": 0.351404,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 925,
+              "wrong_name": 1,
+              "known_abstained": 11,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 12,
+              "fnir_rank1": 0.0128068,
+              "miss_all_known": 0.0128068,
+              "fpir_all": 0.0009838
+            },
+            "score_only": {
+              "tau": 0.403,
+              "delta": 0.0,
+              "correct": 927,
+              "wrong_name": 1,
+              "known_abstained": 9,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0106724,
+              "miss_all_known": 0.0106724,
+              "fpir_all": 0.0009838
+            },
+            "fixed_margin": {
+              "tau": 0.403,
+              "delta": 0.08,
+              "correct": 927,
+              "wrong_name": 1,
+              "known_abstained": 9,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0106724,
+              "miss_all_known": 0.0106724,
+              "fpir_all": 0.0009838
+            },
+            "joint": {
+              "tau": 0.403,
+              "delta": 0.0,
+              "correct": 927,
+              "wrong_name": 1,
+              "known_abstained": 9,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 10,
+              "fnir_rank1": 0.0106724,
+              "miss_all_known": 0.0106724,
+              "fpir_all": 0.0009838
+            },
+            "guarded": {
+              "tau": 0.752,
+              "delta": 0.08,
+              "correct": 452,
+              "wrong_name": 1,
+              "known_abstained": 484,
+              "false_positives": 0,
+              "fpir": 0.0,
+              "fpir_95": [
+                0.0,
+                0.001886
+              ],
+              "mate_below_tau": 485,
+              "fnir_rank1": 0.5176094,
+              "miss_all_known": 0.5176094,
+              "fpir_all": 0.0
+            }
+          }
+        },
+        "vit": {
+          "known_total": 937,
+          "known_usable": 937,
+          "outside_total": 2033,
+          "outside_usable": 2033,
+          "rank1_correct": 929,
+          "rank1": 0.9914621,
+          "mate_cosine_median": 0.615554,
+          "outside_max_cosine_p99": 0.205671,
+          "points": {
+            "current": {
+              "tau": 0.45,
+              "delta": 0.08,
+              "correct": 911,
+              "wrong_name": 1,
+              "known_abstained": 25,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 26,
+              "fnir_rank1": 0.0277481,
+              "miss_all_known": 0.0277481,
+              "fpir_all": 0.0009838
+            },
+            "score_only": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 929,
+              "wrong_name": 1,
+              "known_abstained": 7,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 8,
+              "fnir_rank1": 0.0085379,
+              "miss_all_known": 0.0085379,
+              "fpir_all": 0.0009838
+            },
+            "fixed_margin": {
+              "tau": 0.241,
+              "delta": 0.08,
+              "correct": 929,
+              "wrong_name": 1,
+              "known_abstained": 7,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 8,
+              "fnir_rank1": 0.0085379,
+              "miss_all_known": 0.0085379,
+              "fpir_all": 0.0009838
+            },
+            "joint": {
+              "tau": 0.241,
+              "delta": 0.0,
+              "correct": 929,
+              "wrong_name": 1,
+              "known_abstained": 7,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 8,
+              "fnir_rank1": 0.0085379,
+              "miss_all_known": 0.0085379,
+              "fpir_all": 0.0009838
+            },
+            "guarded": {
+              "tau": 0.51,
+              "delta": 0.08,
+              "correct": 854,
+              "wrong_name": 1,
+              "known_abstained": 82,
+              "false_positives": 2,
+              "fpir": 0.0009838,
+              "fpir_95": [
+                0.0002698,
+                0.00358
+              ],
+              "mate_below_tau": 83,
+              "fnir_rank1": 0.0885806,
+              "miss_all_known": 0.0885806,
+              "fpir_all": 0.0009838
+            }
+          }
+        }
+      }
+    }
+  }
+}

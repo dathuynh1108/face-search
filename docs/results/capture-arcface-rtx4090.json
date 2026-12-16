@@ -1,0 +1,213 @@
+{
+  "pipeline_id": "retina-r50-arc-ir100-flip-v2",
+  "gates_sha256": "4064e9e8cbb99ee82aaecd24959545fff71bea17fb405dbe3025ab15235bd81a",
+  "pose": "6drepnet-v1",
+  "torch": "2.11.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "device": "cuda:0",
+  "cuda": "12.8",
+  "model_sha256": [
+    "6d1de9c2944f2ccddca5f5e010ea5ae64a39845a86311af6fdf30841b0a5a16d",
+    "9bdcd0e072df0d21e92288b40ea1d1b3cf7173c44728ab9c45c4d673f361e018",
+    "a566a62357f0c55b679d9ff2f022a294486568be0c00665d39029d0e46a8109b"
+  ],
+  "lfw_sha256": "055f7d9c632d7370e6fb4afc7468d40f970c34a80d4c6f50ffec63f5a8d536c0",
+  "rule": {
+    "tau": 0.45,
+    "delta": 0.08,
+    "rho": 0.4
+  },
+  "lfw": {
+    "gallery_size": 7,
+    "groups": 9,
+    "enrollment_candidates": 305,
+    "enrollment_passed": 63,
+    "enrolled": 63,
+    "enrollment": {
+      "inputs": 305,
+      "alignment_attempted": 65,
+      "pose_checked": 64,
+      "FACE_TOO_SMALL": 173,
+      "MULTIPLE_FACES": 66,
+      "BLURRY": 1,
+      "encoded": 63,
+      "TILTED_FACE": 1,
+      "EXCESSIVE_YAW": 1
+    },
+    "query_frames": {
+      "inputs": 624,
+      "alignment_attempted": 170,
+      "pose_checked": 165,
+      "FACE_TOO_SMALL": 326,
+      "MULTIPLE_FACES": 126,
+      "encoded": 163,
+      "EXCESSIVE_PITCH": 2,
+      "BLURRY": 5,
+      "TILTED_FACE": 2
+    },
+    "decisions": {
+      "known": {
+        "retry_MULTIPLE_FACES": 30,
+        "retry_FACE_TOO_SMALL": 20,
+        "correct": 12,
+        "unknown": 1
+      },
+      "outside": {
+        "retry_FACE_TOO_SMALL": 58,
+        "retry_MULTIPLE_FACES": 65,
+        "retry_UNSTABLE": 9,
+        "retry_BLURRY": 1,
+        "unknown": 11,
+        "retry_EXCESSIVE_PITCH": 1
+      }
+    },
+    "comparison": {
+      "rule": {
+        "tau": 0.379,
+        "delta": 0.08,
+        "rho": 0.4
+      },
+      "decisions": {
+        "known": {
+          "retry_MULTIPLE_FACES": 30,
+          "retry_FACE_TOO_SMALL": 20,
+          "correct": 12,
+          "unknown": 1
+        },
+        "outside": {
+          "retry_FACE_TOO_SMALL": 58,
+          "retry_MULTIPLE_FACES": 65,
+          "retry_UNSTABLE": 9,
+          "retry_BLURRY": 1,
+          "unknown": 11,
+          "retry_EXCESSIVE_PITCH": 1
+        }
+      }
+    },
+    "timing": {
+      "1": {
+        "warmup": 20,
+        "distinct_clips": 12,
+        "runs": [
+          {
+            "attempts": 100,
+            "wall_ms": {
+              "n": 100,
+              "p50": 29.726,
+              "p95": 34.947,
+              "p99": 35.583
+            },
+            "decode_cpu_ms": {
+              "n": 100,
+              "p50": 0.962,
+              "p95": 1.195,
+              "p99": 1.277
+            },
+            "detector_cuda_ms": {
+              "n": 100,
+              "p50": 7.339,
+              "p95": 8.599,
+              "p99": 9.433
+            },
+            "pose_cuda_ms": {
+              "n": 100,
+              "p50": 2.225,
+              "p95": 2.57,
+              "p99": 2.756
+            },
+            "encoder_cuda_ms": {
+              "n": 100,
+              "p50": 10.567,
+              "p95": 11.724,
+              "p99": 12.055
+            },
+            "encoder_batch_histogram": {
+              "2": 100
+            },
+            "accepted_frames_per_attempt": {
+              "1": 100
+            },
+            "frame_outcomes": {
+              "accepted": 100
+            },
+            "attempts_per_second": 32.42,
+            "peak_allocated_mib": 614.1,
+            "peak_reserved_mib": 882.0
+          }
+        ]
+      },
+      "3": {
+        "warmup": 20,
+        "distinct_clips": 4,
+        "runs": [
+          {
+            "attempts": 100,
+            "wall_ms": {
+              "n": 100,
+              "p50": 39.186,
+              "p95": 39.767,
+              "p99": 40.03
+            },
+            "decode_cpu_ms": {
+              "n": 100,
+              "p50": 2.727,
+              "p95": 2.897,
+              "p99": 2.955
+            },
+            "detector_cuda_ms": {
+              "n": 100,
+              "p50": 11.977,
+              "p95": 12.221,
+              "p99": 12.346
+            },
+            "pose_cuda_ms": {
+              "n": 100,
+              "p50": 3.87,
+              "p95": 4.031,
+              "p99": 4.099
+            },
+            "encoder_cuda_ms": {
+              "n": 100,
+              "p50": 10.634,
+              "p95": 11.03,
+              "p99": 11.174
+            },
+            "encoder_batch_histogram": {
+              "6": 100
+            },
+            "accepted_frames_per_attempt": {
+              "3": 100
+            },
+            "frame_outcomes": {
+              "accepted": 300
+            },
+            "attempts_per_second": 25.48,
+            "peak_allocated_mib": 795.8,
+            "peak_reserved_mib": 882.0
+          }
+        ]
+      }
+    },
+    "live_replay": {
+      "warmup": 20,
+      "gallery": 7,
+      "repeated_reference": true,
+      "wall_ms": {
+        "n": 100,
+        "p50": 25.842,
+        "p95": 26.904,
+        "p99": 32.838
+      }
+    }
+  },
+  "survface_sha256": "2fbb0876bc4761217c6de5576905e2524b8ca50ad7905720a5b4b378a0ff8e13",
+  "survface": {
+    "inputs": 768,
+    "alignment_attempted": 0,
+    "pose_checked": 0,
+    "FACE_TOO_SMALL": 372,
+    "NO_FACE": 310,
+    "WEAK_DETECTION": 73,
+    "MULTIPLE_FACES": 13
+  }
+}

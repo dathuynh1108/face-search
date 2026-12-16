@@ -1,5 +1,7 @@
 # LVFace-B for the webcam pilot
 
+The original measurements and commands on this page use `FACE_PROTOCOL=legacy`. See [reference preprocessing](recognition-protocols.md) for the single-view and flip configurations, gallery migration, and video pooling checks.
+
 The pilot can use [ByteDance's pretrained LVFace-B](https://huggingface.co/bytedance-research/LVFace/blob/b12702ab1f5c721748e054a66dc90e1edd1f0724/LVFace-B_Glint360K/LVFace-B_Glint360K.pt) without training. Enrollment runs the fixed encoder once per approved reference image. Adding a person stores new vectors and leaves the model unchanged.
 
 RetinaFace R50 still detects faces and returns five landmarks. We align each face to 112 × 112 RGB and scale the pixels to [−1, 1]. LVFace-B uses 9 × 9 patches with stride 9 and no padding. The 144 tokens pass through 24 transformer blocks with eight attention heads and width 512. The projection head reads all tokens in spatial order and produces a 512-dimensional vector. We L2-normalize the result before exact cosine search. For multiple faces, the backend batches the usable crops and applies the decision policy separately to each track.
@@ -24,7 +26,7 @@ On 15 December 2026 we ran both checkpoints sequentially on an Apple M1 Pro with
 | [LVFace-B](results/lvface-b-comparison-mps.json) | 98.2 / 95.7 / 96.2 | 214.7 / 214.6 / 214.9 | 219.1 / 222.3 / 225.0 |
 | [ArcFace iResNet-100](results/arcface-comparison-mps.json) | 110.6 / 110.5 / 109.7 | 222.8 / 222.7 / 223.1 | 289.5 / 223.9 / 229.4 |
 
-A separate MPS check passed each of the 16 aligned crops to both our implementation and the [upstream backbone](https://github.com/bytedance/LVFace/blob/80bd20c8bb78e56eb708941180d800a27c396a6b/backbones/vit.py) with the same weights. The largest absolute difference in raw output was zero. The smallest computed cosine was 0.99999988. We used the upstream `vit_b_dp005_mask_005` configuration in evaluation mode with timm 1.0.22 for this check only. CUDA has a Compose configuration and GPU tests. It remains unmeasured.
+A separate MPS check passed each of the 16 aligned crops to both our implementation and the [upstream backbone](https://github.com/bytedance/LVFace/blob/80bd20c8bb78e56eb708941180d800a27c396a6b/backbones/vit.py) with the same weights. The largest absolute difference in raw output was zero. The smallest computed cosine was 0.99999988. We used the upstream `vit_b_dp005_mask_005` configuration in evaluation mode with timm 1.0.22 for this check only. See the [RTX 4090 timings](capture.md) for the flip pipeline with pose checks.
 
 Both encoders ranked all four synthetic subjects first against the four references. The smallest same-row score was 0.3992 with LVFace-B and 0.6606 with ArcFace. The largest different-row score was 0.1355 and 0.2652 respectively. Each score uses the weakest of the three frames. The table shows the actual LVFace-B API decisions with one reference per person, the same experimental settings as the baseline, and the matching profile claimed for Verify.
 

@@ -1,0 +1,159 @@
+{
+  "task": "single",
+  "archive_sha256": "2fbb0876bc4761217c6de5576905e2524b8ca50ad7905720a5b4b378a0ff8e13",
+  "device": "mps",
+  "gpu": "Apple MPS",
+  "torch": "2.11.0",
+  "opencv": "5.1.0",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "batch": 32,
+  "protocol": "flip",
+  "precision": "float32",
+  "input": "Released crops, bilinear resize to 112x112 RGB, no detector or gates",
+  "models": {
+    "cnn": {
+      "sha256": "a566a62357f0c55b679d9ff2f022a294486568be0c00665d39029d0e46a8109b",
+      "metrics": {
+        "gallery_size": 1000,
+        "groups": 3,
+        "enrollment_candidates": 3000,
+        "enrollment_passed": 3000,
+        "enrolled": 3000,
+        "known_total": 3000,
+        "known_usable": 3000,
+        "outside_total": 2320,
+        "outside_usable": 2320,
+        "rank1_correct": 102,
+        "rank1": 0.034,
+        "mate_cosine_median": 0.36137,
+        "outside_max_cosine_p99": 0.812984,
+        "points": {
+          "fixed": {
+            "tau": 0.45,
+            "delta": 0.08,
+            "correct": 38,
+            "wrong_name": 58,
+            "known_abstained": 2904,
+            "false_positives": 58,
+            "fpir": 0.025,
+            "fpir_95": [
+              0.0193891,
+              0.0321813
+            ],
+            "mate_below_tau": 2092,
+            "fnir_rank1": 0.9873333,
+            "miss_all_known": 0.9873333,
+            "fpir_all": 0.025
+          },
+          "lower_score": {
+            "tau": 0.379,
+            "delta": 0.08,
+            "correct": 40,
+            "wrong_name": 63,
+            "known_abstained": 2897,
+            "false_positives": 68,
+            "fpir": 0.0293103,
+            "fpir_95": [
+              0.0231865,
+              0.0369904
+            ],
+            "mate_below_tau": 1617,
+            "fnir_rank1": 0.9866667,
+            "miss_all_known": 0.9866667,
+            "fpir_all": 0.0293103
+          },
+          "without_margin": {
+            "tau": 0.45,
+            "delta": 0.0,
+            "correct": 89,
+            "wrong_name": 2612,
+            "known_abstained": 299,
+            "false_positives": 2063,
+            "fpir": 0.8892241,
+            "fpir_95": [
+              0.8758039,
+              0.9013576
+            ],
+            "mate_below_tau": 2092,
+            "fnir_rank1": 0.9703333,
+            "miss_all_known": 0.9703333,
+            "fpir_all": 0.8892241
+          }
+        }
+      }
+    },
+    "vit": {
+      "sha256": "143ded01bf5794aafff91fcd1e3f3408bfbf6b890fc8482274f1c97a82fa7542",
+      "metrics": {
+        "gallery_size": 1000,
+        "groups": 3,
+        "enrollment_candidates": 3000,
+        "enrollment_passed": 3000,
+        "enrolled": 3000,
+        "known_total": 3000,
+        "known_usable": 3000,
+        "outside_total": 2320,
+        "outside_usable": 2320,
+        "rank1_correct": 248,
+        "rank1": 0.0826667,
+        "mate_cosine_median": 0.171357,
+        "outside_max_cosine_p99": 0.65503,
+        "points": {
+          "fixed": {
+            "tau": 0.45,
+            "delta": 0.08,
+            "correct": 74,
+            "wrong_name": 143,
+            "known_abstained": 2783,
+            "false_positives": 128,
+            "fpir": 0.0551724,
+            "fpir_95": [
+              0.0465958,
+              0.0652197
+            ],
+            "mate_below_tau": 2852,
+            "fnir_rank1": 0.9753333,
+            "miss_all_known": 0.9753333,
+            "fpir_all": 0.0551724
+          },
+          "lower_score": {
+            "tau": 0.379,
+            "delta": 0.08,
+            "correct": 108,
+            "wrong_name": 181,
+            "known_abstained": 2711,
+            "false_positives": 171,
+            "fpir": 0.0737069,
+            "fpir_95": [
+              0.0637646,
+              0.0850586
+            ],
+            "mate_below_tau": 2684,
+            "fnir_rank1": 0.964,
+            "miss_all_known": 0.964,
+            "fpir_all": 0.0737069
+          },
+          "without_margin": {
+            "tau": 0.45,
+            "delta": 0.0,
+            "correct": 109,
+            "wrong_name": 1250,
+            "known_abstained": 1641,
+            "false_positives": 994,
+            "fpir": 0.4284483,
+            "fpir_95": [
+              0.4084465,
+              0.4486866
+            ],
+            "mate_below_tau": 2852,
+            "fnir_rank1": 0.9636667,
+            "miss_all_known": 0.9636667,
+            "fpir_all": 0.4284483
+          }
+        }
+      }
+    }
+  },
+  "images": 8320
+}

@@ -2,6 +2,8 @@
 
 The backend runs the [same two networks](pipeline.md) on both targets. RetinaFace uses a ResNet-50 backbone to locate the face and its landmarks. The iResNet-100 encoder trained with ArcFace maps the aligned crop to a 512-dimensional embedding.
 
+[RTX 4090 and MPS capture measurements](capture.md) · [Low-resolution benchmarks](qmul.md)
+
 ## Runtime contract
 
 | Setting | Apple Silicon development | NVIDIA deployment |

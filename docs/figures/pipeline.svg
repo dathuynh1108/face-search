@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 354" role="img" aria-labelledby="title desc">
+  <title id="title">Frame processing and decision paths</title>
+  <desc id="desc">The detector returns boxes and landmarks. The five-point warp provides the recognition crop. After alignment and quality checks, the optional pose filter reads a separate head crop from the source. Accepted faces follow one of four operations. A failed check withholds the name.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#343434"/></marker>
+    <style>
+      text {font-family:Arial,Helvetica,sans-serif;fill:#202020;font-size:16px;text-anchor:middle}
+      .bold {font-weight:700;font-size:18px}
+      .sub {fill:#484848}
+      .box {fill:white;stroke:#999;stroke-width:1.2}
+      .arrow {stroke:#343434;stroke-width:1.8;fill:none;marker-end:url(#tip)}
+    </style>
+  </defs>
+  <rect width="880" height="354" fill="white"/>
+  <g class="box">
+    <rect x="20" y="16" width="226" height="75" rx="10"/>
+    <rect x="310" y="16" width="253" height="75" rx="10"/>
+    <rect x="625" y="16" width="235" height="75" rx="10"/>
+    <rect x="20" y="129" width="226" height="74" rx="10"/>
+    <rect x="310" y="129" width="253" height="74" fill="#f6f6f6" rx="10"/>
+  </g>
+  <rect x="625" y="129" width="235" height="74" rx="10" fill="#202020"/>
+  <g class="arrow">
+    <path d="M246 54H308"/><path d="M563 54H623"/>
+    <path d="M133 91V127"/><path d="M246 166H308"/>
+    <path d="M656 91V110H437V127" stroke-dasharray="5 4"/>
+    <path d="M563 166H623" stroke-dasharray="5 4"/>
+    <path d="M742 91V127"/>
+    <path d="M742 203V228H120V251"/>
+    <path d="M333 228V251"/><path d="M547 228V251"/><path d="M742 228H760V251"/>
+  </g>
+  <g class="bold">
+    <text x="133" y="46">RetinaFace</text><text x="437" y="46">Geometry and alignment</text>
+    <text x="742" y="46">Image quality</text>
+    <text x="133" y="158">Source head crop</text><text x="437" y="158">Optional 6DRepNet</text>
+    <text x="742" y="158" style="fill:white">Encode if accepted</text>
+  </g>
+  <g class="sub">
+    <text x="133" y="72">Box and five landmarks</text>
+    <text x="437" y="72">Size, roll, five-point warp</text>
+    <text x="742" y="72">Brightness and blur</text>
+    <text x="133" y="184">224 × 224, unaligned</text>
+    <text x="437" y="184">Yaw and pitch limits</text>
+    <text x="742" y="184" style="fill:white">112 × 112 aligned RGB</text>
+  </g>
+  <rect x="20" y="253" width="840" height="84" fill="#f6f6f6" rx="10"/>
+  <path stroke="#c8c8c8" d="M230 266V324M440 266V324M650 266V324"/>
+  <g class="bold">
+    <text x="125" y="287">Enroll</text><text x="335" y="287">Search</text>
+    <text x="545" y="287">Identify</text><text x="755" y="287">Verify</text>
+  </g>
+  <g class="sub">
+    <text x="125" y="312">Store 1–5 references</text><text x="335" y="312">Up to three people</text>
+    <text x="545" y="312">Name, unknown, retry</text><text x="755" y="312">One claimed profile</text>
+  </g>
+</svg>

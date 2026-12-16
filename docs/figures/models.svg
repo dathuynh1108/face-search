@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 528" width="880" height="528" role="img" aria-labelledby="title desc">
+  <title id="title">RetinaFace detector and alternative recognition backbones</title>
+  <desc id="desc">RetinaFace combines three ResNet-50 feature maps in a feature pyramid, applies SSH context modules and predicts boxes, scores and five landmarks. Each aligned crop enters one selected encoder. ArcFace and AuraFace use four residual stages of iResNet-100. LVFace-B processes 144 patch tokens with 24 transformer blocks. Both paths yield a 512-dimensional descriptor before normalization.</desc>
+  <defs>
+    <style>
+      text { font-family: "Helvetica Neue", Arial, sans-serif; fill: #181818; text-anchor: middle }
+      .title { font-size: 20px; font-weight: 700 }
+      .label { font-size: 18px; font-weight: 600 }
+      .body { font-size: 16px; fill: #444 }
+      .arrow { stroke: #333; stroke-width: 1.7; fill: none; marker-end: url(#tip) }
+      .stack { stroke: #222; stroke-width: 1.5; fill: #fff }
+    </style>
+    <marker id="tip" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+      <path d="M0 0 6 3.5 0 7 1.5 3.5Z" fill="#333"/>
+    </marker>
+    <pattern id="patches" width="5" height="5" patternUnits="userSpaceOnUse">
+      <rect width="5" height="5" fill="#fff" stroke="#666" stroke-width="1"/>
+    </pattern>
+    <g id="stage" class="stack">
+      <rect x="-7" y="-5" width="29" height="37" fill="#ddd"/>
+      <rect x="-3.5" y="-2.5" width="29" height="37" fill="#eee"/>
+      <rect width="29" height="37"/>
+    </g>
+  </defs>
+  <rect width="880" height="528" fill="#fff"/>
+  <rect x="22" y="20" width="836" height="141" rx="10" fill="#f6f6f6" stroke="#ccc"/>
+  <text class="title" x="45" y="54" style="text-anchor:start">RetinaFace detector</text>
+  <text class="body" x="835" y="54" style="text-anchor:end">640 × 640 BGR input</text>
+  <path d="M45 71H835" stroke="#d0d0d0"/>
+  <g class="label">
+    <text x="159" y="106">ResNet-50</text>
+    <text x="430" y="106">Feature pyramid + SSH</text>
+    <text x="709" y="106">16,800 anchors</text>
+  </g>
+  <g class="body">
+    <text x="159" y="133">80², 40² and 20² maps</text>
+    <text x="430" y="133">256 channels at each scale</text>
+    <text x="709" y="133">Boxes, scores, five landmarks</text>
+  </g>
+  <g class="arrow">
+    <path d="M262 115H301"/><path d="M557 115H596"/>
+    <path d="M440 161V189"/>
+    <path d="M440 246V263H226V281"/>
+    <path d="M440 263H654V281"/>
+  </g>
+  <rect x="152" y="192" width="576" height="54" rx="8" fill="#202020"/>
+  <text class="label" x="440" y="225" style="fill:#fff">Five-point alignment  ·  112 × 112 RGB  ·  One encoder per run</text>
+
+  <g fill="#fff" stroke="#aaa" stroke-width="1.3">
+    <rect x="22" y="284" width="408" height="224" rx="10"/>
+    <rect x="450" y="284" width="408" height="224" rx="10"/>
+  </g>
+  <text class="title" x="226" y="320">iResNet-100</text>
+  <text class="body" x="226" y="344">ArcFace or AuraFace weights</text>
+  <g transform="translate(0 369)">
+    <use href="#stage" x="94"/><use href="#stage" x="173"/>
+    <use href="#stage" x="252"/><use href="#stage" x="331"/>
+    <g class="arrow">
+      <path d="M131 16H155"/><path d="M210 16H234"/><path d="M289 16H313"/>
+    </g>
+    <g class="body" style="font-weight:600">
+      <text x="108.5" y="24">3</text><text x="187.5" y="24">13</text>
+      <text x="266.5" y="24">30</text><text x="345.5" y="24">3</text>
+    </g>
+  </g>
+  <text class="body" x="226" y="440">Residual blocks per stage</text>
+  <path d="M45 457H407M473 457H835" stroke="#ddd"/>
+  <text class="label" x="226" y="487">7 × 7 × 512 features → 512-D</text>
+
+  <text class="title" x="654" y="320">LVFace-B</text>
+  <text class="body" x="654" y="344">Vision Transformer with 9 × 9 patches</text>
+  <g transform="translate(504 355)">
+    <rect width="60" height="60" fill="url(#patches)" stroke="#222" stroke-width="1.6"/>
+    <path class="arrow" d="M71 30H100"/>
+    <rect x="112" y="5" width="194" height="50" rx="5" stroke="#222" stroke-width="1.5" fill="#f6f6f6"/>
+    <text class="body" x="209" y="25">Attention + MLP</text>
+    <text class="body" x="209" y="45">8 heads, 24 blocks</text>
+  </g>
+  <text class="body" x="654" y="440">12 × 12 grid of patch tokens</text>
+  <text class="label" x="654" y="487">144 × 512 features → 512-D</text>
+</svg>

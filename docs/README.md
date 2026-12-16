@@ -1,8 +1,16 @@
 # Face Search implementation specification
 
-[Run the pilot](running-cuda.md) · [Model provenance](checkpoints.md) · [GPU measurements](benchmarks.md) · 15 December 2026
+[Run the pilot](running-cuda.md) · [Model provenance](checkpoints.md) · [RTX 4090 measurements](capture.md) · [MPS and HTTP timings](benchmarks.md) · [1:N identification and thresholds](lfw-1n.md)
 
 [Technical report (PDF)](pipeline.pdf) · [Single-file LaTeX source](pipeline.tex) · [Product scenarios](product.md) · [Research by use case](research/README.md)
+
+## Experiments and operations
+
+| Decision | Evidence |
+| --- | --- |
+| Which encoder should we test? | [Recent papers and direct comparisons](research/frontier.md), [low-resolution results](qmul.md) |
+| How reliable is a cutoff? | [Held-out counts and uncertainty](calibration-evidence.md), [capture settings and policy files](../backend/POLICY.md) |
+| What would hosting require? | [Architecture and rollout](hosting.md), [commercial use and public release](commercial-readiness.md) |
 
 ## What the demo should do
 
@@ -14,10 +22,10 @@ An operator clicks **Add photos**, enrolls A and searches using a fresh webcam c
 | --- | --- | --- |
 | 1. Capture | React, browser MediaDevices API, **Add photos** | [Live camera overlays](ui.md#live-camera-overlays), three-frame manual capture or 1–5 enrollment images. [Video sampling](research/video.md) |
 | 2. Face detection | RetinaFace ResNet-50, PyTorch FP32 at 640×640 | Boxes, scores and five landmarks. Compare [SCRFD KPS and YOLO face detectors](research/detection-alignment.md). |
-| 3. Face alignment | Five-point similarity transform, GPU affine grid and bilinear sampling | A 112×112 RGB crop. [Geometry and OpenCV reference](pipeline.md) |
-| 4. Quality | Size, pose, illumination and blur checks | Accept or prompt for a better photo. Compare [OFIQ, MR-FIQA and ViTNT-FIQA](research/quality.md). |
-| 5. Recognition | iResNet-100 trained with ArcFace loss | Each crop becomes 512 features. Compare [LVFace-B/L, AdaFace and QCFace](research/encoders.md). |
-| 6. Embedding | Row-wise L2 normalization and consistency across frames | One FP32 unit vector per accepted face. Test [multi-reference aggregation](research/identity-ranking.md). |
+| 3. Geometry | Check detection score, face size, eye separation and roll from the eye line | Reject invalid landmarks or absolute roll above 20° before alignment. |
+| 4. Alignment and image quality | Fit the five landmarks and sample the [aligned face](pipeline.md). Check brightness and blur. | Keep the 112×112 RGB face for the identity encoder. |
+| 5. Head pose (optional) | Run 6DRepNet on a separate 224×224 unaligned head crop from the original image | Check [yaw and pitch limits](recognition-protocols.md#head-pose) for the operation. A failure skips encoding for this face. |
+| 6. Recognition and embedding | Encode the aligned face with ArcFace iResNet-100 or LVFace-B. Fuse views when enabled and L2-normalize. | One 512-dimensional FP32 unit vector per accepted face. [Encoder protocols](recognition-protocols.md) |
 | 7. Storage | PostgreSQL and pgvector | Store the enrolled crop and vector(512) with its [profile and version](storage.md). Discard queries. |
 | 8. Retrieval | Exact batched cosine on the GPU, grouped by person | Search and Identify use the eligible gallery. Verify loads one claimed ID. [ANN alternatives](research/vector-search.md) |
 | 9. Decision | Mode-specific thresholds and rejection rules | Search returns a list. [Identify](research/open-set.md) and [Verify](research/verification.md) use separate decisions and evaluation protocols. |
@@ -27,25 +35,37 @@ A real office or remote identity workflow also needs [capture integrity and pres
 ## Architecture
 
 ```mermaid
+---
+config:
+  theme: neutral
+  flowchart:
+    rankSpacing: 26
+    nodeSpacing: 28
+    padding: 10
+    wrappingWidth: 185
+---
 flowchart TD
-    subgraph ui["Web UI · React"]
-        A["Add photos"] --> B["Inspect and confirm"]
-        C["Local webcam preview"] --> D["Live frames or a manual three-frame capture"]
-    end
-    subgraph backend["Backend · FastAPI and PyTorch on MPS or CUDA"]
-        E["Request and consent checks"] --> F["RetinaFace R50"]
-        F --> G["Five-point alignment and quality"]
-        G --> H["ArcFace iResNet-100 and L2 normalization"]
-        H --> I["Enroll"]
-        H --> J["Search or Identify"]
-        H --> K["Verify claimed ID"]
-    end
-    B --> E
-    D --> E
-    I --> L[("PostgreSQL and pgvector")]
-    L -->|Eligible gallery| J
-    L -->|Claimed profile| K
+    A["React · Add photos"] --> E["FastAPI · Consent check"]
+    D["React · Webcam"] --> E
+    E --> F["1. RetinaFace R50<br/>Box and five landmarks"]
+    F --> G["2. Geometry<br/>Score, size and roll"]
+    G --> A1["3. Alignment<br/>112×112 RGB face"]
+    A1 --> Q["4. Image quality<br/>Brightness and blur"]
+    F -->|Original image and box| P["Unaligned head crop<br/>224×224 RGB"]
+    Q -. Pass .-> P
+    P --> Y["5. Optional 6DRepNet<br/>Yaw and pitch limits"]
+    Y -. Fail .-> R["Skip this face<br/>Show pose guidance"]
+    Y -. Pass .-> H["6. CNN or ViT<br/>512-D unit vector"]
+    Q -->|Aligned face| H
+    H --> I["Enroll"]
+    H --> J["Search or Identify"]
+    H --> K["Verify claimed ID"]
+    I --> L[("PostgreSQL + pgvector")]
+    L -->|Gallery| J
+    L -->|Claimed ID| K
 ```
+
+Solid arrows carry data. Dashed arrows show when the optional head pose check runs and whether recognition can proceed. The worker prepares the 224×224 head crop only after the aligned face passes brightness and blur checks. With pose filtering off, accepted aligned faces go directly to the identity encoder. The live Verify preview stops at detection.
 
 The pilot uses one supervised operator, one local gallery, at most 1,000 profiles and up to five photos per person. The backend enforces these limits. Run the backend natively on macOS for MPS, or in a Linux GPU container for CUDA. The UI proxies requests to the backend on the same origin. PostgreSQL is infrastructure. No third application service, background surveillance or automatic door control is planned.
 

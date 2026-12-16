@@ -1,0 +1,103 @@
+{
+  "task": "tinyface",
+  "archive_sha256": "4747c20c5bfd71c29f0eda156fc3a40c1c13c62ddba41297c3a9c28c0bd2bb44",
+  "device": "cuda:0",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "torch": "2.11.0+cu128",
+  "opencv": "5.1.0",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "batch": 128,
+  "protocol": "flip",
+  "precision": "float32",
+  "input": "Released crops, bilinear resize to 112x112 RGB, no detector or gates",
+  "models": {
+    "cnn": {
+      "sha256": "a566a62357f0c55b679d9ff2f022a294486568be0c00665d39029d0e46a8109b",
+      "metrics": {
+        "gallery_images": 4443,
+        "gallery_identities": 2569,
+        "distractors": 153428,
+        "probes": 3728,
+        "probe_identities": 2563,
+        "map": 0.17379983214079556,
+        "cmc": {
+          "1": 0.2451716738197425,
+          "5": 0.30552575107296137,
+          "10": 0.3315450643776824,
+          "20": 0.35890557939914164
+        },
+        "correct": {
+          "1": 914,
+          "5": 1139,
+          "10": 1236,
+          "20": 1338
+        },
+        "without_cross_partition_copies": {
+          "gallery_images": 4443,
+          "gallery_identities": 2569,
+          "distractors": 153428,
+          "probes": 3579,
+          "probe_identities": 2446,
+          "map": 0.14470174651088916,
+          "cmc": {
+            "1": 0.21374685666387258,
+            "5": 0.2766135792120704,
+            "10": 0.3037161218217379,
+            "20": 0.33221570271025425
+          },
+          "correct": {
+            "1": 765,
+            "5": 990,
+            "10": 1087,
+            "20": 1189
+          }
+        }
+      }
+    },
+    "vit": {
+      "sha256": "143ded01bf5794aafff91fcd1e3f3408bfbf6b890fc8482274f1c97a82fa7542",
+      "metrics": {
+        "gallery_images": 4443,
+        "gallery_identities": 2569,
+        "distractors": 153428,
+        "probes": 3728,
+        "probe_identities": 2563,
+        "map": 0.33639788550699173,
+        "cmc": {
+          "1": 0.42435622317596566,
+          "5": 0.4873927038626609,
+          "10": 0.5091201716738197,
+          "20": 0.528969957081545
+        },
+        "correct": {
+          "1": 1582,
+          "5": 1817,
+          "10": 1898,
+          "20": 1972
+        },
+        "without_cross_partition_copies": {
+          "gallery_images": 4443,
+          "gallery_identities": 2569,
+          "distractors": 153428,
+          "probes": 3579,
+          "probe_identities": 2446,
+          "map": 0.3131859257943982,
+          "cmc": {
+            "1": 0.40039117071807767,
+            "5": 0.4660519698239732,
+            "10": 0.4886839899413244,
+            "20": 0.5093601564682873
+          },
+          "correct": {
+            "1": 1433,
+            "5": 1668,
+            "10": 1749,
+            "20": 1823
+          }
+        }
+      }
+    }
+  },
+  "images": 161599
+}
